@@ -1,116 +1,250 @@
 #!/usr/bin/env python3
-"""Read-only USDT perpetual futures scanner. Never places orders."""
-import json, logging, os, urllib.parse, urllib.request
+"""Read-only USDT perpetual scanner. Public market data only; never places orders."""
+import json, logging, os, time, urllib.parse, urllib.request
+from datetime import datetime, timezone
 import ccxt
 
-EXCHANGES=("binanceusdm","bybit","okx","bingx")
-TIMEFRAMES=("5m","15m","1h")
-MIN_TURNOVER=2000000
-MAX_SPREAD=0.15
-MIN_VOL_RATIO=2.2
-MAX_SYMBOLS=15
-STATE="futures_seen.json"
-SEEN=set()
-logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
+EXCHANGES = ("binanceusdm", "bybit", "okx", "bingx")
+TIMEFRAMES = ("5m", "15m", "1h")
+MIN_TURNOVER = 2_000_000
+MAX_SPREAD = 0.15
+MIN_VOL_RATIO = 2.2
+MAX_SYMBOLS = 15
+STATE = "futures_seen.json"
+OI_FILE = "oi_history.json"
+SNAPSHOT_FILE = "market_snapshot.json"
+SEEN = set()
+OI_HISTORY = {}
+SNAPSHOT = {"updated_at": None, "mode": "READ_ONLY", "exchanges": {}}
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+
+def read_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError, TypeError):
+        return default
+
 
 def notify(msg):
-    token=os.getenv("TELEGRAM_BOT_TOKEN")
-    chat=os.getenv("TELEGRAM_CHAT_ID")
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    chat = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat:
-        logging.warning("Telegram secrets missing"); return
-    data=urllib.parse.urlencode({"chat_id":chat,"text":msg}).encode()
-    req=urllib.request.Request("https://api.telegram.org/bot"+token+"/sendMessage",data=data)
+        logging.warning("Telegram secrets missing")
+        return
+    data = urllib.parse.urlencode({"chat_id": chat, "text": msg}).encode()
+    req = urllib.request.Request("https://api.telegram.org/bot" + token + "/sendMessage", data=data)
     try:
-        with urllib.request.urlopen(req,timeout=15) as r:
-            if r.status!=200: logging.warning("Telegram HTTP %s",r.status)
-    except Exception as e: logging.warning("Telegram error: %s",e)
-
-def optional(fn,*args):
-    try: return fn(*args)
+        with urllib.request.urlopen(req, timeout=15) as r:
+            if r.status != 200:
+                logging.warning("Telegram HTTP %s", r.status)
     except Exception as e:
-        logging.debug("Optional endpoint unavailable: %s",e); return None
+        logging.warning("Telegram error: %s", e)
+
+
+def optional(fn, *args):
+    try:
+        return fn(*args)
+    except Exception as e:
+        logging.debug("Optional endpoint unavailable: %s", e)
+        return None
+
 
 def spread(t):
-    b,a=t.get("bid"),t.get("ask")
-    return ((a-b)/((a+b)/2)*100) if b and a and a>=b else None
+    b, a = t.get("bid"), t.get("ask")
+    return ((a - b) / ((a + b) / 2) * 100) if b and a and a >= b else None
 
-def analyze(ex,eid,symbol,ticker,turnover,sp):
-    found=[]
+
+def number(value):
+    try:
+        v = float(value)
+        return v if v == v and abs(v) != float("inf") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def oi_change(eid, symbol, oi):
+    """Compare current OI with the closest stored sample at least ~5m old."""
+    if oi is None:
+        return None
+    key = eid + "|" + symbol
+    now = int(time.time())
+    samples = OI_HISTORY.setdefault(key, [])
+    baseline = None
+    for sample in reversed(samples):
+        age = now - sample["ts"]
+        if age >= 240:
+            baseline = sample
+            break
+    samples.append({"ts": now, "oi": oi})
+    OI_HISTORY[key] = samples[-36:]
+    if baseline and baseline["oi"]:
+        return (oi / baseline["oi"] - 1) * 100
+    return None
+
+
+def get_oi(ex, symbol):
+    if not ex.has.get("fetchOpenInterest"):
+        return None
+    result = optional(ex.fetch_open_interest, symbol)
+    if not isinstance(result, dict):
+        return None
+    return number(result.get("openInterestValue") or result.get("openInterestAmount") or result.get("openInterest"))
+
+
+def get_funding(ex, symbol):
+    if not ex.has.get("fetchFundingRate"):
+        return None
+    result = optional(ex.fetch_funding_rate, symbol)
+    return number(result.get("fundingRate")) if isinstance(result, dict) else None
+
+
+def book_pressure(ex, symbol):
+    book = optional(ex.fetch_order_book, symbol, 20)
+    if not book:
+        return None
+    bids = sum(p * a for p, a in book.get("bids", [])[:10])
+    asks = sum(p * a for p, a in book.get("asks", [])[:10])
+    return bids / (bids + asks) if bids + asks else None
+
+
+def candle_metrics(ex, symbol):
+    found = []
+    metrics = {}
     for tf in TIMEFRAMES:
-        rows=optional(ex.fetch_ohlcv,symbol,tf,None,27)
-        if not rows or len(rows)<23: continue
-        closed=rows[:-1]
-        c=closed[-1]
-        base=sum(x[5]*x[4] for x in closed[-21:-1])/20
-        ratio=(c[5]*c[4]/base) if base else 0
-        move=((c[4]-c[1])/c[1]*100) if c[1] else 0
-        if ratio>=MIN_VOL_RATIO and abs(move)>=0.15:
-            found.append((tf,ratio,move,c[0]))
-    if not found: return
-    tf,ratio,move,ts=max(found,key=lambda x:x[1])
-    side="LONG" if move>0 else "SHORT"
-    key=f"{eid}|{symbol}|{tf}|{ts}|{side}"
-    if key in SEEN: return
-    SEEN.add(key)
-    funding=oi=pressure=None
-    if ex.has.get("fetchFundingRate"):
-        r=optional(ex.fetch_funding_rate,symbol)
-        if isinstance(r,dict): funding=r.get("fundingRate")
-    if ex.has.get("fetchOpenInterest"):
-        r=optional(ex.fetch_open_interest,symbol)
-        if isinstance(r,dict): oi=r.get("openInterestAmount") or r.get("openInterestValue")
-    book=optional(ex.fetch_order_book,symbol,20)
-    if book:
-        bids=sum(p*a for p,a in book.get("bids",[])[:10])
-        asks=sum(p*a for p,a in book.get("asks",[])[:10])
-        if bids+asks: pressure=bids/(bids+asks)
-    score=min(100,int(30+min(ratio,5)*8+min(turnover/10000000,2)*8+len(found)*5))
-    phase="ENTRY CANDIDATE" if ratio>=3 and abs(move)>=0.35 else "EARLY WARNING"
-    ftxt=(f"{funding*100:.4f}%" if isinstance(funding,(int,float)) else "n/a")
-    oitxt=(f"{oi:.2f}" if isinstance(oi,(int,float)) else "n/a")
-    ptxt=(f"{pressure*100:.0f}% bids" if pressure is not None else "n/a")
-    msg=(f"FUTURES {phase}\n{eid.upper()} | {symbol} | {tf}\n"
-         f"Bias: {side} | Score: {score}/100\n"
-         f"Price: {ticker.get('last')} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
-         f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
-         f"Funding: {ftxt} | OI snapshot: {oitxt} | Book: {ptxt}\n"
-         f"Volume signal timeframes: {len(found)}\n"
-         "READ-ONLY: no orders. Wait for confirmation; not a trade instruction.")
-    notify(msg)
-    logging.info("%s %s %s %s x%.2f",eid,symbol,side,tf,ratio)
+        rows = optional(ex.fetch_ohlcv, symbol, tf, None, 27)
+        if not rows or len(rows) < 23:
+            continue
+        closed = rows[:-1]
+        c = closed[-1]
+        base = sum(x[5] * x[4] for x in closed[-21:-1]) / 20
+        quote_volume = c[5] * c[4]
+        ratio = quote_volume / base if base else 0
+        move = ((c[4] - c[1]) / c[1] * 100) if c[1] else 0
+        prior_high = max(x[2] for x in closed[-21:-1])
+        prior_low = min(x[3] for x in closed[-21:-1])
+        breakout = c[4] > prior_high if move >= 0 else c[4] < prior_low
+        metrics[tf] = {
+            "volume_ratio": round(ratio, 3),
+            "candle_change_pct": round(move, 3),
+            "close": c[4],
+            "candle_ts": c[0],
+            "breakout": bool(breakout),
+        }
+        if ratio >= MIN_VOL_RATIO and abs(move) >= 0.15:
+            found.append((tf, ratio, move, c[0], bool(breakout)))
+    return metrics, found
+
+
+def analyze(ex, eid, symbol, ticker, turnover, sp):
+    metrics, found = candle_metrics(ex, symbol)
+    oi = get_oi(ex, symbol)
+    funding = get_funding(ex, symbol)
+    pressure = book_pressure(ex, symbol)
+    oi_delta = oi_change(eid, symbol, oi)
+    last = number(ticker.get("last"))
+    side = None
+    strongest = None
+    if found:
+        strongest = max(found, key=lambda x: x[1])
+        side = "LONG" if strongest[2] > 0 else "SHORT"
+    snapshot_item = {
+        "symbol": symbol,
+        "price": last,
+        "turnover_24h_usdt": round(turnover, 2),
+        "spread_pct": round(sp, 5) if sp is not None else None,
+        "funding_rate": funding,
+        "funding_pct": round(funding * 100, 5) if funding is not None else None,
+        "open_interest": oi,
+        "oi_change_since_5m_plus_pct": round(oi_delta, 3) if oi_delta is not None else None,
+        "orderbook_bid_share_pct": round(pressure * 100, 1) if pressure is not None else None,
+        "timeframes": metrics,
+        "signal_side": side,
+        "signal_timeframes": len(found),
+    }
+    if strongest:
+        tf, ratio, move, ts, breakout = strongest
+        key = f"{eid}|{symbol}|{tf}|{ts}|{side}"
+        if key not in SEEN:
+            SEEN.add(key)
+            score = min(100, int(25 + min(ratio, 5) * 8 +
+                                  min(turnover / 10_000_000, 2) * 8 +
+                                  len(found) * 5 + (8 if breakout else 0) +
+                                  (5 if oi_delta is not None and oi_delta > 0.5 else 0)))
+            phase = "ENTRY CANDIDATE" if ratio >= 3 and abs(move) >= 0.35 else "EARLY WARNING"
+            ftxt = f"{funding * 100:.4f}%" if funding is not None else "n/a"
+            oitxt = f"{oi:.2f}" if oi is not None else "n/a"
+            odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"
+            ptxt = f"{pressure * 100:.0f}% bids" if pressure is not None else "n/a"
+            msg = (
+                f"FUTURES {phase}\n{eid.upper()} | {symbol} | {tf}\n"
+                f"Bias: {side} | Score: {score}/100\n"
+                f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
+                f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
+                f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
+                f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {len(found)}\n"
+                "READ-ONLY: no orders. A scanner signal is not a trade instruction."
+            )
+            notify(msg)
+            logging.info("%s %s %s %s x%.2f", eid, symbol, side, tf, ratio)
+    return snapshot_item
+
 
 def scan(eid):
-    opts={"defaultType":"swap"}
-    if eid=="binanceusdm": opts["defaultType"]="future"
-    ex=getattr(ccxt,eid)({"enableRateLimit":True,"timeout":25000,"options":opts})
+    opts = {"defaultType": "swap"}
+    if eid == "binanceusdm":
+        opts["defaultType"] = "future"
+    ex = getattr(ccxt, eid)({"enableRateLimit": True, "timeout": 25000, "options": opts})
     try:
         ex.load_markets()
-        tickers=ex.fetch_tickers()
-        candidates=[]
-        for sym,t in tickers.items():
-            m=ex.markets.get(sym,{})
-            if not m or not m.get("swap") or not m.get("active",True): continue
-            if m.get("settle")!="USDT" and m.get("quote")!="USDT": continue
-            q=t.get("quoteVolume"); sp=spread(t)
-            if q is None or q<MIN_TURNOVER or sp is None or sp>MAX_SPREAD: continue
-            candidates.append((q,sym,t,sp))
-        candidates.sort(reverse=True,key=lambda x:x[0])
-        logging.info("%s: %d eligible contracts",eid,len(candidates))
-        for q,sym,t,sp in candidates[:MAX_SYMBOLS]:
-            analyze(ex,eid,sym,t,q,sp)
-    finally: optional(ex.close)
+        tickers = ex.fetch_tickers()
+        candidates = []
+        for sym, t in tickers.items():
+            m = ex.markets.get(sym, {})
+            if not m or not m.get("swap") or not m.get("active", True):
+                continue
+            if m.get("settle") != "USDT" and m.get("quote") != "USDT":
+                continue
+            q = number(t.get("quoteVolume"))
+            sp = spread(t)
+            if q is None or q < MIN_TURNOVER or sp is None or sp > MAX_SPREAD:
+                continue
+            candidates.append((q, sym, t, sp))
+        candidates.sort(reverse=True, key=lambda x: x[0])
+        logging.info("%s: %d eligible contracts", eid, len(candidates))
+        items = []
+        for q, sym, t, sp in candidates[:MAX_SYMBOLS]:
+            item = analyze(ex, eid, sym, t, q, sp)
+            if item:
+                items.append(item)
+        SNAPSHOT["exchanges"][eid] = {
+            "contracts_scanned": len(items),
+            "markets": items,
+        }
+    finally:
+        optional(ex.close)
+
 
 def main():
-    global SEEN
-    try:
-        with open(STATE,encoding="utf-8") as f: SEEN=set(json.load(f))
-    except (OSError,ValueError,TypeError): SEEN=set()
+    global SEEN, OI_HISTORY
+    SEEN = set(read_json(STATE, []))
+    OI_HISTORY = read_json(OI_FILE, {})
     for eid in EXCHANGES:
-        try: scan(eid)
-        except Exception as e: logging.warning("%s scan failed: %s",eid,e)
-    with open(STATE,"w",encoding="utf-8") as f:
-        json.dump(sorted(SEEN)[-5000:],f,ensure_ascii=False,indent=2)
+        try:
+            scan(eid)
+        except Exception as e:
+            logging.warning("%s scan failed: %s", eid, e)
+            SNAPSHOT["exchanges"][eid] = {"error": str(e), "markets": []}
+    SNAPSHOT["updated_at"] = datetime.now(timezone.utc).isoformat()
+    with open(STATE, "w", encoding="utf-8") as f:
+        json.dump(sorted(SEEN)[-5000:], f, ensure_ascii=False, indent=2)
+    with open(OI_FILE, "w", encoding="utf-8") as f:
+        json.dump(OI_HISTORY, f, ensure_ascii=False, separators=(",", ":"))
+    with open(SNAPSHOT_FILE, "w", encoding="utf-8") as f:
+        json.dump(SNAPSHOT, f, ensure_ascii=False, indent=2)
 
-if __name__=="__main__":
-    logging.info("READ-ONLY mode. Public data only; no order placement.")
+
+if __name__ == "__main__":
+    logging.info("READ-ONLY mode. Public market data only; no order placement.")
     main()

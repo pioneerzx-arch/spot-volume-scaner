@@ -16,6 +16,7 @@ SNAPSHOT_FILE = "market_snapshot.json"
 SEEN = set()
 OI_HISTORY = {}
 SNAPSHOT = {"updated_at": None, "mode": "READ_ONLY", "exchanges": {}}
+PREV_SNAPSHOT = {}
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
@@ -163,6 +164,30 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
         "signal_side": side,
         "signal_timeframes": len(found),
     }
+    previous = PREV_SNAPSHOT.get("exchanges", {}).get(eid, {}).get("markets", [])
+    old_item = next((x for x in previous if x.get("symbol") == symbol), None)
+    if old_item and old_item.get("signal_side") in ("LONG", "SHORT"):
+        old_side = old_item["signal_side"]
+        m5 = metrics.get("5m", {})
+        m5_move = number(m5.get("candle_change_pct"))
+        reversal = ((old_side == "LONG" and m5_move is not None and m5_move <= -0.4) or
+                    (old_side == "SHORT" and m5_move is not None and m5_move >= 0.4))
+        pressure_against = ((old_side == "LONG" and pressure is not None and pressure < 0.40) or
+                            (old_side == "SHORT" and pressure is not None and pressure > 0.60))
+        if reversal or pressure_against:
+            warn_ts = m5.get("candle_ts") or int(time.time() // 300) * 300000
+            warn_key = f"WEAKEN|{eid}|{symbol}|{old_side}|{warn_ts}"
+            if warn_key not in SEEN:
+                SEEN.add(warn_key)
+                notify(
+                    f"FUTURES SETUP WEAKENING WARNING\\n{eid.upper()} | {symbol}\\n"
+                    f"Previous bias: {old_side} | Current price: {last}\\n"
+                    f"5m candle: {m5_move if m5_move is not None else 'n/a'}% | "
+                    f"Book bid share: {round(pressure * 100, 1) if pressure is not None else 'n/a'}%\\n"
+                    "Momentum/pressure conflicts with the previous setup. Review manually; "
+                    "this is not an automatic exit instruction."
+                )
+
     if strongest:
         tf, ratio, move, ts, breakout = strongest
         key = f"{eid}|{symbol}|{tf}|{ts}|{side}"
@@ -230,6 +255,8 @@ def main():
     global SEEN, OI_HISTORY
     SEEN = set(read_json(STATE, []))
     OI_HISTORY = read_json(OI_FILE, {})
+    global PREV_SNAPSHOT
+    PREV_SNAPSHOT = read_json(SNAPSHOT_FILE, {})
     for eid in EXCHANGES:
         try:
             scan(eid)

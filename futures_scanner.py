@@ -13,6 +13,7 @@ MAX_SYMBOLS = 15
 STATE = "futures_seen.json"
 OI_FILE = "oi_history.json"
 SNAPSHOT_FILE = "market_snapshot.json"
+PREVIOUS_FILE = "previous_snapshot.json"
 SEEN = set()
 OI_HISTORY = {}
 SNAPSHOT = {"updated_at": None, "mode": "READ_ONLY", "exchanges": {}}
@@ -256,7 +257,7 @@ def main():
     SEEN = set(read_json(STATE, []))
     OI_HISTORY = read_json(OI_FILE, {})
     global PREV_SNAPSHOT
-    PREV_SNAPSHOT = read_json(SNAPSHOT_FILE, {})
+    PREV_SNAPSHOT = read_json(PREVIOUS_FILE, {})
     for eid in EXCHANGES:
         try:
             scan(eid)
@@ -270,6 +271,13 @@ def main():
         json.dump(OI_HISTORY, f, ensure_ascii=False, separators=(",", ":"))
     with open(SNAPSHOT_FILE, "w", encoding="utf-8") as f:
         json.dump(SNAPSHOT, f, ensure_ascii=False, indent=2)
+    previous = {"exchanges": {}}
+    for eid, data in SNAPSHOT["exchanges"].items():
+        previous["exchanges"][eid] = {
+            "markets": [item for item in data.get("markets", []) if item.get("signal_side")]
+        }
+    with open(PREVIOUS_FILE, "w", encoding="utf-8") as f:
+        json.dump(previous, f, ensure_ascii=False, indent=2)
 
 
 if __name__ == "__main__":

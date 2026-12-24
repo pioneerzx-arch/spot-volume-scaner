@@ -180,10 +180,10 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
             if warn_key not in SEEN:
                 SEEN.add(warn_key)
                 notify(
-                    f"FUTURES SETUP WEAKENING WARNING\\n{eid.upper()} | {symbol}\\n"
-                    f"Previous bias: {old_side} | Current price: {last}\\n"
+                    f"FUTURES SETUP WEAKENING WARNING\n{eid.upper()} | {symbol}\n"
+                    f"Previous bias: {old_side} | Current price: {last}\n"
                     f"5m candle: {m5_move if m5_move is not None else 'n/a'}% | "
-                    f"Book bid share: {round(pressure * 100, 1) if pressure is not None else 'n/a'}%\\n"
+                    f"Book bid share: {round(pressure * 100, 1) if pressure is not None else 'n/a'}%\n"
                     "Momentum/pressure conflicts with the previous setup. Review manually; "
                     "this is not an automatic exit instruction."
                 )

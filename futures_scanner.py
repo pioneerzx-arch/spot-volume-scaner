@@ -4,7 +4,7 @@ import json, logging, os, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 import ccxt
 
-EXCHANGES = ("binanceusdm", "bybit", "okx", "bingx")
+EXCHANGES = ("bingx",)
 TIMEFRAMES = ("5m", "15m", "1h")
 MIN_TURNOVER = 2_000_000
 MAX_SPREAD = 0.15

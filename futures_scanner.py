@@ -14,6 +14,7 @@ STATE = "futures_seen.json"
 OI_FILE = "oi_history.json"
 SNAPSHOT_FILE = "market_snapshot.json"
 PREVIOUS_FILE = "previous_snapshot.json"
+STATUS_FILE = "scanner_status.json"
 SEEN = set()
 OI_HISTORY = {}
 SNAPSHOT = {"updated_at": None, "mode": "READ_ONLY", "exchanges": {}}
@@ -43,6 +44,55 @@ def notify(msg):
                 logging.warning("Telegram HTTP %s", r.status)
     except Exception as e:
         logging.warning("Telegram error: %s", e)
+
+
+def send_status_if_due(errors):
+    status = read_json(STATUS_FILE, {})
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    error_text = "; ".join(errors)[:700] if errors else None
+    previous_error = status.get("last_error")
+
+    if error_text:
+        if error_text != previous_error:
+            notify(
+                "⚠️ FUTURES SCANNER ERROR\\n"
+                "BingX scan failed.\\n"
+                f"Time (UTC): {now_iso}\\n"
+                f"Reason: {error_text}\\n"
+                "The scanner will retry on the next scheduled run."
+            )
+            status["last_error"] = error_text
+    else:
+        if previous_error:
+            notify(
+                "✅ FUTURES SCANNER RECOVERED\\n"
+                "BingX market data is available again.\\n"
+                f"Time (UTC): {now_iso}"
+            )
+            status["last_error"] = None
+
+        last_ping = status.get("last_heartbeat")
+        due = True
+        if last_ping:
+            try:
+                from datetime import timedelta
+                due = now - datetime.fromisoformat(last_ping) >= timedelta(hours=1)
+            except (TypeError, ValueError):
+                due = True
+        if due:
+            scanned = SNAPSHOT.get("exchanges", {}).get("bingx", {}).get("contracts_scanned", 0)
+            notify(
+                "🟢 FUTURES SCANNER STATUS: RUNNING\\n"
+                "Exchange: BingX | Market data: OK\\n"
+                f"Contracts scanned: {scanned}\\n"
+                f"Time (UTC): {now_iso}\\n"
+                "Mode: read-only; no orders are placed."
+            )
+            status["last_heartbeat"] = now_iso
+
+    with open(STATUS_FILE, "w", encoding="utf-8") as f:
+        json.dump(status, f, ensure_ascii=False, indent=2)
 
 
 def optional(fn, *args):
@@ -258,13 +308,16 @@ def main():
     OI_HISTORY = read_json(OI_FILE, {})
     global PREV_SNAPSHOT
     PREV_SNAPSHOT = read_json(PREVIOUS_FILE, {})
+    errors = []
     for eid in EXCHANGES:
         try:
             scan(eid)
         except Exception as e:
-            logging.warning("%s scan failed: %s", eid, e)
+            logging.exception("%s scan failed", eid)
+            errors.append(f"{eid}: {type(e).__name__}: {e}")
             SNAPSHOT["exchanges"][eid] = {"error": str(e), "markets": []}
     SNAPSHOT["updated_at"] = datetime.now(timezone.utc).isoformat()
+    send_status_if_due(errors)
     with open(STATE, "w", encoding="utf-8") as f:
         json.dump(sorted(SEEN)[-5000:], f, ensure_ascii=False, indent=2)
     with open(OI_FILE, "w", encoding="utf-8") as f:

@@ -1,7 +1,44 @@
 {
   "exchanges": {
     "bingx": {
-      "markets": []
+      "markets": [
+        {
+          "symbol": "NCSKANTHROPIC2USD/USDT:USDT",
+          "price": 156.58,
+          "turnover_24h_usdt": 50843633.27,
+          "spread_pct": 0.00639,
+          "funding_rate": -0.00071,
+          "funding_pct": -0.071,
+          "open_interest": 3123582.09,
+          "oi_change_since_5m_plus_pct": 0.194,
+          "orderbook_bid_share_pct": 54.8,
+          "timeframes": {
+            "5m": {
+              "volume_ratio": 2.545,
+              "candle_change_pct": -0.23,
+              "close": 156.41,
+              "candle_ts": 1798165500000,
+              "breakout": true
+            },
+            "15m": {
+              "volume_ratio": 1.23,
+              "candle_change_pct": -0.306,
+              "close": 156.41,
+              "candle_ts": 1798164900000,
+              "breakout": true
+            },
+            "1h": {
+              "volume_ratio": 0.259,
+              "candle_change_pct": -0.33,
+              "close": 157.17,
+              "candle_ts": 1798160400000,
+              "breakout": false
+            }
+          },
+          "signal_side": "SHORT",
+          "signal_timeframes": 1
+        }
+      ]
     }
   }
 }

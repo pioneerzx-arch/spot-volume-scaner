@@ -189,6 +189,81 @@ def candle_metrics(ex, symbol):
     return metrics, found
 
 
+
+def adaptive_quality(side, ratio, move, oi_delta, pressure, breakout, aligned_timeframes, turnover, sp):
+    """Adaptive directional quality score; missing optional data gives no bonus."""
+    score = 0
+    checks = []
+    if ratio >= 5:
+        score += 25
+        checks.append("volume strong")
+    elif ratio >= 3.5:
+        score += 20
+        checks.append("volume good")
+    elif ratio >= 2.5:
+        score += 15
+        checks.append("volume elevated")
+    if abs(move) >= 0.5:
+        score += 15
+    elif abs(move) >= 0.25:
+        score += 10
+    if oi_delta is not None:
+        if oi_delta > 0.5:
+            score += 20
+            checks.append("OI rising")
+        elif oi_delta > 0.15:
+            score += 15
+            checks.append("OI rising")
+        elif oi_delta >= 0:
+            score += 5
+            checks.append("OI flat")
+        else:
+            score -= 15
+            checks.append("OI falling")
+    book_aligned = False
+    if pressure is not None:
+        if side == "LONG":
+            book_aligned = pressure >= 0.55
+            if pressure >= 0.60:
+                score += 20
+                checks.append("buyers dominate")
+            elif pressure >= 0.55:
+                score += 15
+                checks.append("buyers lead")
+            elif pressure >= 0.50:
+                score += 5
+            elif pressure <= 0.40:
+                score -= 15
+                checks.append("book against LONG")
+        else:
+            book_aligned = pressure <= 0.45
+            if pressure <= 0.40:
+                score += 20
+                checks.append("sellers dominate")
+            elif pressure <= 0.45:
+                score += 15
+                checks.append("sellers lead")
+            elif pressure <= 0.50:
+                score += 5
+            elif pressure >= 0.60:
+                score -= 15
+                checks.append("book against SHORT")
+    if breakout:
+        score += 15
+        checks.append("breakout")
+    if aligned_timeframes >= 3:
+        score += 20
+        checks.append("3+ timeframes")
+    elif aligned_timeframes >= 2:
+        score += 15
+        checks.append("2 timeframes")
+    if turnover >= 10_000_000:
+        score += 5
+    if sp is not None and sp <= 0.03:
+        score += 5
+    return max(0, min(100, int(score))), book_aligned, checks
+
+
 def analyze(ex, eid, symbol, ticker, turnover, sp):
     metrics, found = candle_metrics(ex, symbol)
     oi = get_oi(ex, symbol)
@@ -241,29 +316,41 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
 
     if strongest:
         tf, ratio, move, ts, breakout = strongest
-        key = f"{eid}|{symbol}|{tf}|{ts}|{side}"
-        if key not in SEEN:
-            SEEN.add(key)
-            score = min(100, int(25 + min(ratio, 5) * 8 +
-                                  min(turnover / 10_000_000, 2) * 8 +
-                                  len(found) * 5 + (8 if breakout else 0) +
-                                  (5 if oi_delta is not None and oi_delta > 0.5 else 0)))
-            phase = "ENTRY CANDIDATE" if ratio >= 3 and abs(move) >= 0.35 else "EARLY WARNING"
-            ftxt = f"{funding * 100:.4f}%" if funding is not None else "n/a"
-            oitxt = f"{oi:.2f}" if oi is not None else "n/a"
-            odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"
-            ptxt = f"{pressure * 100:.0f}% bids" if pressure is not None else "n/a"
-            msg = (
-                f"FUTURES {phase}\n{eid.upper()} | {symbol} | {tf}\n"
-                f"Bias: {side} | Score: {score}/100\n"
-                f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
-                f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
-                f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
-                f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {len(found)}\n"
-                "READ-ONLY: no orders. A scanner signal is not a trade instruction."
-            )
-            notify(msg)
-            logging.info("%s %s %s %s x%.2f", eid, symbol, side, tf, ratio)
+        aligned_found = [x for x in found if (x[2] > 0 and side == "LONG") or (x[2] < 0 and side == "SHORT")]
+        aligned_timeframes = len({x[0] for x in aligned_found})
+        score, book_aligned, checks = adaptive_quality(
+            side, ratio, move, oi_delta, pressure, breakout,
+            aligned_timeframes, turnover, sp
+        )
+        # Do not consume the candle's dedup key unless it passes the alert threshold.
+        if score >= 65:
+            key = f"{eid}|{symbol}|{tf}|{ts}|{side}"
+            if key not in SEEN:
+                SEEN.add(key)
+                confirmed = (
+                    score >= 80 and oi_delta is not None and oi_delta > 0.15
+                    and book_aligned and breakout and aligned_timeframes >= 2
+                )
+                phase = "CONFIRMED SETUP" if confirmed else "EARLY WARNING"
+                ftxt = f"{funding * 100:.4f}%" if funding is not None else "n/a"
+                oitxt = f"{oi:.2f}" if oi is not None else "n/a"
+                odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"
+                ptxt = f"{pressure * 100:.0f}% bids" if pressure is not None else "n/a"
+                checktxt = ", ".join(checks) if checks else "limited confirmation"
+                msg = (
+                    f"FUTURES {phase}\\n{eid.upper()} | {symbol} | {tf}\\n"
+                    f"Bias: {side} | Quality: {score}/100\\n"
+                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
+                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\\n"
+                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\\n"
+                    f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {aligned_timeframes}\\n"
+                    f"Quality checks: {checktxt}\\n"
+                    "READ-ONLY: no orders. A scanner signal is not a trade instruction."
+                )
+                notify(msg)
+                logging.info("%s %s %s %s quality=%d x%.2f", eid, symbol, side, tf, score, ratio)
+        else:
+            logging.info("%s %s %s rejected by adaptive filter: quality=%d", eid, symbol, side, score)
     return snapshot_item
 
 

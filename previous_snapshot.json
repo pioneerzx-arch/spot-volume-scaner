@@ -1,44 +1,7 @@
 {
   "exchanges": {
     "bingx": {
-      "markets": [
-        {
-          "symbol": "UNI/USDT:USDT",
-          "price": 4.372,
-          "turnover_24h_usdt": 18672966.1,
-          "spread_pct": 0.02288,
-          "funding_rate": 0.0001,
-          "funding_pct": 0.01,
-          "open_interest": 10448920.886,
-          "oi_change_since_5m_plus_pct": 1.133,
-          "orderbook_bid_share_pct": 63.0,
-          "timeframes": {
-            "5m": {
-              "volume_ratio": 4.436,
-              "candle_change_pct": -0.296,
-              "close": 4.374,
-              "candle_ts": 1798261500000,
-              "breakout": false
-            },
-            "15m": {
-              "volume_ratio": 0.053,
-              "candle_change_pct": 0.389,
-              "close": 4.383,
-              "candle_ts": 1798260300000,
-              "breakout": false
-            },
-            "1h": {
-              "volume_ratio": 0.546,
-              "candle_change_pct": -0.341,
-              "close": 4.383,
-              "candle_ts": 1798257600000,
-              "breakout": true
-            }
-          },
-          "signal_side": "SHORT",
-          "signal_timeframes": 1
-        }
-      ]
+      "markets": []
     }
   }
 }

@@ -1,7 +1,44 @@
 {
   "exchanges": {
     "bingx": {
-      "markets": []
+      "markets": [
+        {
+          "symbol": "STRK/USDT:USDT",
+          "price": 0.06279,
+          "turnover_24h_usdt": 24151693.8,
+          "spread_pct": 0.01592,
+          "funding_rate": 5e-05,
+          "funding_pct": 0.005,
+          "open_interest": 5728172.03531,
+          "oi_change_since_5m_plus_pct": 0.152,
+          "orderbook_bid_share_pct": 44.8,
+          "timeframes": {
+            "5m": {
+              "volume_ratio": 4.717,
+              "candle_change_pct": 0.224,
+              "close": 0.06272,
+              "candle_ts": 1798265700000,
+              "breakout": true
+            },
+            "15m": {
+              "volume_ratio": 1.651,
+              "candle_change_pct": 0.224,
+              "close": 0.06258,
+              "candle_ts": 1798264800000,
+              "breakout": false
+            },
+            "1h": {
+              "volume_ratio": 0.257,
+              "candle_change_pct": 1.397,
+              "close": 0.06244,
+              "candle_ts": 1798261200000,
+              "breakout": false
+            }
+          },
+          "signal_side": "LONG",
+          "signal_timeframes": 1
+        }
+      ]
     }
   }
 }

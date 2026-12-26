@@ -4,27 +4,27 @@
       "markets": [
         {
           "symbol": "TAO/USDT:USDT",
-          "price": 187.61,
-          "turnover_24h_usdt": 15929835.52,
-          "spread_pct": 0.00534,
+          "price": 185.02,
+          "turnover_24h_usdt": 17159031.23,
+          "spread_pct": 0.0054,
           "funding_rate": 5e-05,
           "funding_pct": 0.005,
-          "open_interest": 7945433.27,
-          "oi_change_since_5m_plus_pct": 1.383,
-          "orderbook_bid_share_pct": 29.7,
+          "open_interest": 8365895.19,
+          "oi_change_since_5m_plus_pct": 5.292,
+          "orderbook_bid_share_pct": 70.8,
           "timeframes": {
             "5m": {
-              "volume_ratio": 0.291,
-              "candle_change_pct": -0.064,
-              "close": 186.92,
-              "candle_ts": 1798319400000,
+              "volume_ratio": 0.234,
+              "candle_change_pct": 0.076,
+              "close": 185.02,
+              "candle_ts": 1798321500000,
               "breakout": false
             },
             "15m": {
-              "volume_ratio": 0.253,
-              "candle_change_pct": 0.214,
-              "close": 186.92,
-              "candle_ts": 1798318800000,
+              "volume_ratio": 0.267,
+              "candle_change_pct": -0.81,
+              "close": 184.88,
+              "candle_ts": 1798320600000,
               "breakout": false
             },
             "1h": {
@@ -36,6 +36,42 @@
             }
           },
           "signal_side": "SHORT",
+          "signal_timeframes": 1
+        },
+        {
+          "symbol": "NEAR/USDT:USDT",
+          "price": 2.234,
+          "turnover_24h_usdt": 15258465.84,
+          "spread_pct": 0.04475,
+          "funding_rate": 9.8e-05,
+          "funding_pct": 0.0098,
+          "open_interest": 9120349.307,
+          "oi_change_since_5m_plus_pct": 3.251,
+          "orderbook_bid_share_pct": 41.4,
+          "timeframes": {
+            "5m": {
+              "volume_ratio": 0.798,
+              "candle_change_pct": 0.09,
+              "close": 2.233,
+              "candle_ts": 1798321500000,
+              "breakout": false
+            },
+            "15m": {
+              "volume_ratio": 3.068,
+              "candle_change_pct": 0.225,
+              "close": 2.231,
+              "candle_ts": 1798320600000,
+              "breakout": false
+            },
+            "1h": {
+              "volume_ratio": 0.657,
+              "candle_change_pct": 0.358,
+              "close": 2.24,
+              "candle_ts": 1798315200000,
+              "breakout": false
+            }
+          },
+          "signal_side": "LONG",
           "signal_timeframes": 1
         }
       ]

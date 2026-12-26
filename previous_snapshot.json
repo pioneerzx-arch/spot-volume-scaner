@@ -1,7 +1,44 @@
 {
   "exchanges": {
     "bingx": {
-      "markets": []
+      "markets": [
+        {
+          "symbol": "HYPE/USDT:USDT",
+          "price": 69.914,
+          "turnover_24h_usdt": 37621869.17,
+          "spread_pct": 0.00143,
+          "funding_rate": 5e-05,
+          "funding_pct": 0.005,
+          "open_interest": 24017616.813,
+          "oi_change_since_5m_plus_pct": -5.552,
+          "orderbook_bid_share_pct": 55.7,
+          "timeframes": {
+            "5m": {
+              "volume_ratio": 4.81,
+              "candle_change_pct": 0.252,
+              "close": 69.961,
+              "candle_ts": 1798297800000,
+              "breakout": true
+            },
+            "15m": {
+              "volume_ratio": 2.097,
+              "candle_change_pct": 0.139,
+              "close": 69.961,
+              "candle_ts": 1798297200000,
+              "breakout": true
+            },
+            "1h": {
+              "volume_ratio": 0.638,
+              "candle_change_pct": 0.079,
+              "close": 69.864,
+              "candle_ts": 1798293600000,
+              "breakout": false
+            }
+          },
+          "signal_side": "LONG",
+          "signal_timeframes": 1
+        }
+      ]
     }
   }
 }

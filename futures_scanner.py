@@ -41,10 +41,16 @@ def notify(msg):
     req = urllib.request.Request("https://api.telegram.org/bot" + token + "/sendMessage", data=data)
     try:
         with urllib.request.urlopen(req, timeout=15) as r:
-            if r.status != 200:
-                logging.warning("Telegram HTTP %s", r.status)
+            payload = json.loads(r.read().decode("utf-8"))
+            if r.status == 200 and payload.get("ok") is True:
+                message_id = payload.get("result", {}).get("message_id")
+                logging.info("Telegram delivery confirmed; message_id=%s", message_id)
+                return True
+            logging.error("Telegram API rejected message: %s", payload.get("description", payload))
+            return False
     except Exception as e:
-        logging.warning("Telegram error: %s", e)
+        logging.error("Telegram delivery failed: %s", e)
+        return False
 
 
 def send_status_if_due(errors):
@@ -53,6 +59,18 @@ def send_status_if_due(errors):
     now_iso = now.isoformat()
     error_text = "; ".join(errors)[:700] if errors else None
     previous_error = status.get("last_error")
+
+    # One-time delivery diagnostic. It retries on the next run until Telegram
+    # explicitly confirms delivery, then stays quiet.
+    if not status.get("telegram_diagnostic_sent"):
+        diagnostic_ok = notify(
+            "🧪 FUTURES SCANNER TELEGRAM TEST\\n"
+            "Telegram connection and message delivery are working.\\n"
+            f"Time (UTC): {now_iso}\\n"
+            "This is a one-time diagnostic, not a trading signal."
+        )
+        if diagnostic_ok:
+            status["telegram_diagnostic_sent"] = True
 
     if error_text:
         if error_text != previous_error:

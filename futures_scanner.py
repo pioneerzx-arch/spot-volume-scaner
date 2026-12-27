@@ -327,11 +327,23 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
             key = f"{eid}|{symbol}|{tf}|{ts}|{side}"
             if key not in SEEN:
                 SEEN.add(key)
-                confirmed = (
+                # Three-tier signal model:
+                # EARLY WARNING: score threshold only; observation, not an entry.
+                # ENTRY CANDIDATE: >=80 + rising OI + aligned order book + breakout.
+                # CONFIRMED SETUP: >=85 and the same confirmations on 2+ timeframes.
+                candidate = (
                     score >= 80 and oi_delta is not None and oi_delta > 0.15
+                    and book_aligned and breakout and aligned_timeframes >= 1
+                )
+                confirmed = (
+                    score >= 85 and oi_delta is not None and oi_delta > 0.15
                     and book_aligned and breakout and aligned_timeframes >= 2
                 )
-                phase = "CONFIRMED SETUP" if confirmed else "EARLY WARNING"
+                phase = (
+                    "CONFIRMED SETUP" if confirmed
+                    else "ENTRY CANDIDATE" if candidate
+                    else "EARLY WARNING"
+                )
                 ftxt = f"{funding * 100:.4f}%" if funding is not None else "n/a"
                 oitxt = f"{oi:.2f}" if oi is not None else "n/a"
                 odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"

@@ -14,11 +14,11 @@ STATE = "futures_seen.json"
 OI_FILE = "oi_history.json"
 SNAPSHOT_FILE = "market_snapshot.json"
 PREVIOUS_FILE = "previous_snapshot.json"
-STATUS_FILE = "scanner_status.json"
+STATUS_FILE = "scanner_status.json"\nOUTCOME_FILE = "signal_outcomes.json"
 SEEN = set()
 OI_HISTORY = {}
 SNAPSHOT = {"updated_at": None, "mode": "READ_ONLY", "exchanges": {}}
-PREV_SNAPSHOT = {}
+PREV_SNAPSHOT = {}\nOUTCOMES = {"pending": [], "completed": []}
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
@@ -264,6 +264,32 @@ def adaptive_quality(side, ratio, move, oi_delta, pressure, breakout, aligned_ti
     return max(0, min(100, int(score))), book_aligned, checks
 
 
+
+def update_outcomes(symbol, price):
+    """Record realized price change at 15/30/60 minutes for previously alerted setups."""
+    if price is None:
+        return
+    now = int(time.time())
+    remaining = []
+    for item in OUTCOMES.get("pending", []):
+        if item.get("symbol") != symbol:
+            remaining.append(item)
+            continue
+        age = now - item["ts"]
+        for label, seconds in (("15m", 900), ("30m", 1800), ("60m", 3600)):
+            if age >= seconds and label not in item["results"]:
+                raw = (price / item["entry"] - 1) * 100 if item.get("entry") else None
+                signed = raw if item.get("side") == "LONG" else -raw
+                item["results"][label] = round(signed, 3) if signed is not None else None
+        if len(item["results"]) == 3:
+            OUTCOMES.setdefault("completed", []).append(item)
+        else:
+            remaining.append(item)
+    OUTCOMES["pending"] = remaining
+    OUTCOMES["completed"] = OUTCOMES.get("completed", [])[-1000:]
+
+
+
 def analyze(ex, eid, symbol, ticker, turnover, sp):
     metrics, found = candle_metrics(ex, symbol)
     oi = get_oi(ex, symbol)
@@ -297,23 +323,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
         m5 = metrics.get("5m", {})
         m5_move = number(m5.get("candle_change_pct"))
         reversal = ((old_side == "LONG" and m5_move is not None and m5_move <= -0.4) or
-                    (old_side == "SHORT" and m5_move is not None and m5_move >= 0.4))
-        pressure_against = ((old_side == "LONG" and pressure is not None and pressure < 0.40) or
-                            (old_side == "SHORT" and pressure is not None and pressure > 0.60))
-        if reversal or pressure_against:
-            warn_ts = m5.get("candle_ts") or int(time.time() // 300) * 300000
-            warn_key = f"WEAKEN|{eid}|{symbol}|{old_side}|{warn_ts}"
-            if warn_key not in SEEN:
-                SEEN.add(warn_key)
-                notify(
-                    f"FUTURES SETUP WEAKENING WARNING\n{eid.upper()} | {symbol}\n"
-                    f"Previous bias: {old_side} | Current price: {last}\n"
-                    f"5m candle: {m5_move if m5_move is not None else 'n/a'}% | "
-                    f"Book bid share: {round(pressure * 100, 1) if pressure is not None else 'n/a'}%\n"
-                    "Momentum/pressure conflicts with the previous setup. Review manually; "
-                    "this is not an automatic exit instruction."
-                )
-
+                    (old_side == "SHORT" and m5_move is not N    update_outcomes(symbol, last)
     if strongest:
         tf, ratio, move, ts, breakout = strongest
         aligned_found = [x for x in found if (x[2] > 0 and side == "LONG") or (x[2] < 0 and side == "SHORT")]
@@ -322,20 +332,46 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
             side, ratio, move, oi_delta, pressure, breakout,
             aligned_timeframes, turnover, sp
         )
-        # Do not consume the candle's dedup key unless it passes the alert threshold.
         if score >= 65:
             key = f"{eid}|{symbol}|{tf}|{ts}|{side}"
             if key not in SEEN:
                 SEEN.add(key)
-                confirmed = (
+                candidate = (
                     score >= 80 and oi_delta is not None and oi_delta > 0.15
+                    and book_aligned and (breakout or abs(move) >= 0.45)
+                )
+                confirmed = (
+                    score >= 85 and oi_delta is not None and oi_delta > 0.15
                     and book_aligned and breakout and aligned_timeframes >= 2
                 )
-                phase = "CONFIRMED SETUP" if confirmed else "EARLY WARNING"
+                phase = "CONFIRMED SETUP" if confirmed else ("ENTRY CANDIDATE" if candidate else "EARLY WARNING")
                 ftxt = f"{funding * 100:.4f}%" if funding is not None else "n/a"
                 oitxt = f"{oi:.2f}" if oi is not None else "n/a"
                 odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"
                 ptxt = f"{pressure * 100:.0f}% bids" if pressure is not None else "n/a"
+                checktxt = ", ".join(checks) if checks else "limited confirmation"
+                msg = (
+                    f"FUTURES {phase}\\n{eid.upper()} | {symbol} | {tf}\\n"
+                    f"Bias: {side} | Quality: {score}/100\\n"
+                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
+                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\\n"
+                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\\n"
+                    f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {aligned_timeframes}\\n"
+                    f"Quality checks: {checktxt}\\n"
+                    "READ-ONLY: no orders. A scanner signal is not a trade instruction."
+                )
+                notify(msg)
+                if candidate or confirmed:
+                    OUTCOMES.setdefault("pending", []).append({
+                        "symbol": symbol, "side": side, "entry": last,
+                        "ts": int(time.time()), "quality": score, "phase": phase,
+                        "results": {}
+                    })
+                    OUTCOMES["pending"] = OUTCOMES["pending"][-300:]
+                logging.info("%s %s %s %s quality=%d phase=%s x%.2f", eid, symbol, side, tf, score, phase, ratio)
+        else:
+            logging.info("%s %s %s rejected by adaptive filter: quality=%d", eid, symbol, side, score)
+lse "n/a"
                 checktxt = ", ".join(checks) if checks else "limited confirmation"
                 msg = (
                     f"FUTURES {phase}\\n{eid.upper()} | {symbol} | {tf}\\n"

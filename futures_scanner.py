@@ -64,9 +64,9 @@ def send_status_if_due(errors):
     # explicitly confirms delivery, then stays quiet.
     if not status.get("telegram_diagnostic_sent"):
         diagnostic_ok = notify(
-            "🧪 FUTURES SCANNER TELEGRAM TEST\\n"
-            "Telegram connection and message delivery are working.\\n"
-            f"Time (UTC): {now_iso}\\n"
+            "🧪 FUTURES SCANNER TELEGRAM TEST\n"
+            "Telegram connection and message delivery are working.\n"
+            f"Time (UTC): {now_iso}\n"
             "This is a one-time diagnostic, not a trading signal."
         )
         if diagnostic_ok:

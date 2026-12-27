@@ -56,18 +56,18 @@ def send_status_if_due(errors):
     if error_text:
         if error_text != previous_error:
             notify(
-                "⚠️ FUTURES SCANNER ERROR\\n"
-                "BingX scan failed.\\n"
-                f"Time (UTC): {now_iso}\\n"
-                f"Reason: {error_text}\\n"
+                "⚠️ FUTURES SCANNER ERROR\n"
+                "BingX scan failed.\n"
+                f"Time (UTC): {now_iso}\n"
+                f"Reason: {error_text}\n"
                 "The scanner will retry on the next scheduled run."
             )
             status["last_error"] = error_text
     else:
         if previous_error:
             notify(
-                "✅ FUTURES SCANNER RECOVERED\\n"
-                "BingX market data is available again.\\n"
+                "✅ FUTURES SCANNER RECOVERED\n"
+                "BingX market data is available again.\n"
                 f"Time (UTC): {now_iso}"
             )
             status["last_error"] = None
@@ -83,10 +83,10 @@ def send_status_if_due(errors):
         if due:
             scanned = SNAPSHOT.get("exchanges", {}).get("bingx", {}).get("contracts_scanned", 0)
             notify(
-                "🟢 FUTURES SCANNER STATUS: RUNNING\\n"
-                "Exchange: BingX | Market data: OK\\n"
-                f"Contracts scanned: {scanned}\\n"
-                f"Time (UTC): {now_iso}\\n"
+                "🟢 FUTURES SCANNER STATUS: RUNNING\n"
+                "Exchange: BingX | Market data: OK\n"
+                f"Contracts scanned: {scanned}\n"
+                f"Time (UTC): {now_iso}\n"
                 "Mode: read-only; no orders are placed."
             )
             status["last_heartbeat"] = now_iso
@@ -351,13 +351,13 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 ptxt = f"{pressure * 100:.0f}% bids" if pressure is not None else "n/a"
                 checktxt = ", ".join(checks) if checks else "limited confirmation"
                 msg = (
-                    f"FUTURES {phase}\\n{eid.upper()} | {symbol} | {tf}\\n"
-                    f"Bias: {side} | Quality: {score}/100\\n"
-                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
-                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\\n"
-                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\\n"
-                    f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {aligned_timeframes}\\n"
-                    f"Quality checks: {checktxt}\\n"
+                    f"FUTURES {phase}\n{eid.upper()} | {symbol} | {tf}\n"
+                    f"Bias: {side} | Quality: {score}/100\n"
+                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
+                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
+                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
+                    f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {aligned_timeframes}\n"
+                    f"Quality checks: {checktxt}\n"
                     "READ-ONLY: no orders. A scanner signal is not a trade instruction."
                 )
                 notify(msg)
@@ -374,13 +374,13 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
 lse "n/a"
                 checktxt = ", ".join(checks) if checks else "limited confirmation"
                 msg = (
-                    f"FUTURES {phase}\\n{eid.upper()} | {symbol} | {tf}\\n"
-                    f"Bias: {side} | Quality: {score}/100\\n"
-                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
-                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\\n"
-                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\\n"
-                    f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {aligned_timeframes}\\n"
-                    f"Quality checks: {checktxt}\\n"
+                    f"FUTURES {phase}\n{eid.upper()} | {symbol} | {tf}\n"
+                    f"Bias: {side} | Quality: {score}/100\n"
+                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
+                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
+                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
+                    f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {aligned_timeframes}\n"
+                    f"Quality checks: {checktxt}\n"
                     "READ-ONLY: no orders. A scanner signal is not a trade instruction."
                 )
                 notify(msg)

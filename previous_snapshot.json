@@ -3,39 +3,39 @@
     "bingx": {
       "markets": [
         {
-          "symbol": "HYPE/USDT:USDT",
-          "price": 68.875,
-          "turnover_24h_usdt": 23096907.25,
-          "spread_pct": 0.00145,
-          "funding_rate": 4.2e-05,
-          "funding_pct": 0.0042,
-          "open_interest": 14309152.519,
-          "oi_change_since_5m_plus_pct": -0.173,
-          "orderbook_bid_share_pct": 49.6,
+          "symbol": "STRK/USDT:USDT",
+          "price": 0.06705,
+          "turnover_24h_usdt": 21789532.14,
+          "spread_pct": 0.0149,
+          "funding_rate": 1.1e-05,
+          "funding_pct": 0.0011,
+          "open_interest": 8642619.12997,
+          "oi_change_since_5m_plus_pct": 0.1,
+          "orderbook_bid_share_pct": 58.9,
           "timeframes": {
             "5m": {
-              "volume_ratio": 3.325,
-              "candle_change_pct": -0.227,
-              "close": 68.876,
-              "candle_ts": 1798350900000,
-              "breakout": true
+              "volume_ratio": 0.495,
+              "candle_change_pct": 0.089,
+              "close": 0.06711,
+              "candle_ts": 1798353900000,
+              "breakout": false
             },
             "15m": {
-              "volume_ratio": 1.129,
-              "candle_change_pct": -0.3,
-              "close": 68.876,
-              "candle_ts": 1798350300000,
-              "breakout": false
+              "volume_ratio": 8.288,
+              "candle_change_pct": 3.408,
+              "close": 0.06705,
+              "candle_ts": 1798353000000,
+              "breakout": true
             },
             "1h": {
-              "volume_ratio": 0.941,
-              "candle_change_pct": -0.543,
-              "close": 68.876,
+              "volume_ratio": 2.006,
+              "candle_change_pct": 4.777,
+              "close": 0.06427,
               "candle_ts": 1798347600000,
-              "breakout": false
+              "breakout": true
             }
           },
-          "signal_side": "SHORT",
+          "signal_side": "LONG",
           "signal_timeframes": 1
         }
       ]

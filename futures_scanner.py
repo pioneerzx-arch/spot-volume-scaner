@@ -6,10 +6,11 @@ import ccxt
 
 EXCHANGES = ("bingx",)
 TIMEFRAMES = ("5m", "15m", "1h")
-MIN_TURNOVER = 2_000_000
-MAX_SPREAD = 0.15
+# Broader universe: include smaller-cap contracts, while retaining liquidity/spread guards.
+MIN_TURNOVER = 500_000
+MAX_SPREAD = 0.12
 MIN_VOL_RATIO = 2.2
-MAX_SYMBOLS = 15
+MAX_SYMBOLS = 30
 STATE = "futures_seen.json"
 OI_FILE = "oi_history.json"
 SNAPSHOT_FILE = "market_snapshot.json"
@@ -296,22 +297,30 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
         old_side = old_item["signal_side"]
         m5 = metrics.get("5m", {})
         m5_move = number(m5.get("candle_change_pct"))
-        reversal = ((old_side == "LONG" and m5_move is not None and m5_move <= -0.4) or
-                    (old_side == "SHORT" and m5_move is not None and m5_move >= 0.4))
-        pressure_against = ((old_side == "LONG" and pressure is not None and pressure < 0.40) or
-                            (old_side == "SHORT" and pressure is not None and pressure > 0.60))
-        if reversal or pressure_against:
+        # Send a weakening alert only when BOTH price momentum and the order book
+        # strongly oppose the previous bias. Minor counter-moves are intentionally silent.
+        reversal = ((old_side == "LONG" and m5_move is not None and m5_move <= -0.5) or
+                    (old_side == "SHORT" and m5_move is not None and m5_move >= 0.5))
+        pressure_against = ((old_side == "LONG" and pressure is not None and pressure <= 0.40) or
+                            (old_side == "SHORT" and pressure is not None and pressure >= 0.60))
+        if reversal and pressure_against:
+            extreme = ((old_side == "LONG" and pressure <= 0.30) or
+                       (old_side == "SHORT" and pressure >= 0.70))
+            severity = "CRITICAL" if abs(m5_move) >= 0.8 and extreme else "HIGH"
             warn_ts = m5.get("candle_ts") or int(time.time() // 300) * 300000
-            warn_key = f"WEAKEN|{eid}|{symbol}|{old_side}|{warn_ts}"
+            # One alert per symbol/bias/severity per 30-minute window; stronger
+            # CRITICAL alerts have their own key and can escalate a HIGH warning.
+            bucket = int(time.time() // 1800)
+            warn_key = f"WEAKEN|{eid}|{symbol}|{old_side}|{severity}|{bucket}"
             if warn_key not in SEEN:
                 SEEN.add(warn_key)
+                cause = "price reversal + strong opposing order-book pressure"
                 notify(
-                    f"FUTURES SETUP WEAKENING WARNING\n{eid.upper()} | {symbol}\n"
+                    f"FUTURES SETUP WEAKENING — {severity}\n{eid.upper()} | {symbol}\n"
                     f"Previous bias: {old_side} | Current price: {last}\n"
-                    f"5m candle: {m5_move if m5_move is not None else 'n/a'}% | "
-                    f"Book bid share: {round(pressure * 100, 1) if pressure is not None else 'n/a'}%\n"
-                    "Momentum/pressure conflicts with the previous setup. Review manually; "
-                    "this is not an automatic exit instruction."
+                    f"5m candle: {m5_move:+.3f}% | Book bid share: {pressure * 100:.1f}%\n"
+                    f"Reason: {cause}\n"
+                    "Manual review required; this is not an automatic exit instruction."
                 )
 
     if strongest:
@@ -322,47 +331,52 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
             side, ratio, move, oi_delta, pressure, breakout,
             aligned_timeframes, turnover, sp
         )
-        # Do not consume the candle's dedup key unless it passes the alert threshold.
-        if score >= 65:
-            key = f"{eid}|{symbol}|{tf}|{ts}|{side}"
+        aligned_found = [x for x in found if (x[2] > 0 and side == "LONG") or (x[2] < 0 and side == "SHORT")]
+        aligned_timeframes = len({x[0] for x in aligned_found})
+        score, book_aligned, checks = adaptive_quality(
+            side, ratio, move, oi_delta, pressure, breakout,
+            aligned_timeframes, turnover, sp
+        )
+        # Only high-conviction CONFIRMED SETUP alerts are sent. No early warnings
+        # or entry candidates are sent to Telegram.
+        strong_book = (
+            pressure is not None and
+            ((side == "LONG" and pressure >= 0.60) or
+             (side == "SHORT" and pressure <= 0.40))
+        )
+        confirmed = (
+            score >= 85
+            and oi_delta is not None and oi_delta >= 0.50
+            and strong_book
+            and breakout
+            and aligned_timeframes >= 2
+        )
+        if confirmed:
+            key = f"CONFIRMED|{eid}|{symbol}|{tf}|{ts}|{side}"
             if key not in SEEN:
                 SEEN.add(key)
-                # Three-tier signal model:
-                # EARLY WARNING: score threshold only; observation, not an entry.
-                # ENTRY CANDIDATE: >=80 + rising OI + aligned order book + breakout.
-                # CONFIRMED SETUP: >=85 and the same confirmations on 2+ timeframes.
-                candidate = (
-                    score >= 80 and oi_delta is not None and oi_delta > 0.15
-                    and book_aligned and breakout and aligned_timeframes >= 1
-                )
-                confirmed = (
-                    score >= 85 and oi_delta is not None and oi_delta > 0.15
-                    and book_aligned and breakout and aligned_timeframes >= 2
-                )
-                phase = (
-                    "CONFIRMED SETUP" if confirmed
-                    else "ENTRY CANDIDATE" if candidate
-                    else "EARLY WARNING"
-                )
                 ftxt = f"{funding * 100:.4f}%" if funding is not None else "n/a"
                 oitxt = f"{oi:.2f}" if oi is not None else "n/a"
                 odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"
-                ptxt = f"{pressure * 100:.0f}% bids" if pressure is not None else "n/a"
+                ptxt = f"{pressure * 100:.1f}% bids" if pressure is not None else "n/a"
                 checktxt = ", ".join(checks) if checks else "limited confirmation"
                 msg = (
-                    f"FUTURES {phase}\n{eid.upper()} | {symbol} | {tf}\n"
-                    f"Bias: {side} | Quality: {score}/100\n"
-                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
-                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
-                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
-                    f"Breakout: {'yes' if breakout else 'no'} | Signal timeframes: {aligned_timeframes}\n"
-                    f"Quality checks: {checktxt}\n"
+                    f"🚨 FUTURES CONFIRMED SETUP\\n{eid.upper()} | {symbol} | {tf}\\n"
+                    f"Bias: {side} | Quality: {score}/100\\n"
+                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
+                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\\n"
+                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\\n"
+                    f"Breakout: yes | Confirmed timeframes: {aligned_timeframes}\\n"
+                    f"Quality checks: {checktxt}\\n"
                     "READ-ONLY: no orders. A scanner signal is not a trade instruction."
                 )
                 notify(msg)
-                logging.info("%s %s %s %s quality=%d x%.2f", eid, symbol, side, tf, score, ratio)
+                logging.info("%s %s %s CONFIRMED quality=%d x%.2f", eid, symbol, side, score, ratio)
         else:
-            logging.info("%s %s %s rejected by adaptive filter: quality=%d", eid, symbol, side, score)
+            logging.info(
+                "%s %s %s rejected: quality=%d OI=%s book=%s breakout=%s aligned_tfs=%d",
+                eid, symbol, side, score, oi_delta, pressure, breakout, aligned_timeframes
+            )
     return snapshot_item
 
 

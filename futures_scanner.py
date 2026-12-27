@@ -361,13 +361,13 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 ptxt = f"{pressure * 100:.1f}% bids" if pressure is not None else "n/a"
                 checktxt = ", ".join(checks) if checks else "limited confirmation"
                 msg = (
-                    f"🚨 FUTURES CONFIRMED SETUP\\n{eid.upper()} | {symbol} | {tf}\\n"
-                    f"Bias: {side} | Quality: {score}/100\\n"
-                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
-                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\\n"
-                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\\n"
-                    f"Breakout: yes | Confirmed timeframes: {aligned_timeframes}\\n"
-                    f"Quality checks: {checktxt}\\n"
+                    f"🚨 FUTURES CONFIRMED SETUP\n{eid.upper()} | {symbol} | {tf}\n"
+                    f"Bias: {side} | Quality: {score}/100\n"
+                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
+                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
+                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
+                    f"Breakout: yes | Confirmed timeframes: {aligned_timeframes}\n"
+                    f"Quality checks: {checktxt}\n"
                     "READ-ONLY: no orders. A scanner signal is not a trade instruction."
                 )
                 notify(msg)

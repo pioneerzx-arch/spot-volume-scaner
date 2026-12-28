@@ -196,12 +196,20 @@ def candle_metrics(ex, symbol):
         prior_high = max(x[2] for x in closed[-21:-1])
         prior_low = min(x[3] for x in closed[-21:-1])
         breakout = c[4] > prior_high if move >= 0 else c[4] < prior_low
+        # ATR and recent range are used to calculate reference risk levels.
+        trs = []
+        for idx in range(max(1, len(closed) - 14), len(closed)):
+            prev_close = closed[idx - 1][4]
+            high, low = closed[idx][2], closed[idx][3]
+            trs.append(max(high - low, abs(high - prev_close), abs(low - prev_close)))
+        atr = sum(trs) / len(trs) if trs else None
         metrics[tf] = {
             "volume_ratio": round(ratio, 3),
             "candle_change_pct": round(move, 3),
             "close": c[4],
             "candle_ts": c[0],
             "breakout": bool(breakout),
+            "atr": round(atr, 10) if atr is not None else None,
         }
         if ratio >= MIN_VOL_RATIO and abs(move) >= 0.15:
             found.append((tf, ratio, move, c[0], bool(breakout)))
@@ -309,6 +317,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
         "signal_side": side,
         "signal_timeframes": len(found),
     }
+    reversal_from = None
     previous = PREV_SNAPSHOT.get("exchanges", {}).get(eid, {}).get("markets", [])
     old_item = next((x for x in previous if x.get("symbol") == symbol), None)
     if old_item and old_item.get("signal_side") in ("LONG", "SHORT"):
@@ -322,6 +331,8 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
         pressure_against = ((old_side == "LONG" and pressure is not None and pressure <= 0.40) or
                             (old_side == "SHORT" and pressure is not None and pressure >= 0.60))
         if reversal and pressure_against:
+            if side in ("LONG", "SHORT") and side != old_side:
+                reversal_from = old_side
             extreme = ((old_side == "LONG" and pressure <= 0.30) or
                        (old_side == "SHORT" and pressure >= 0.70))
             severity = "CRITICAL" if abs(m5_move) >= 0.8 and extreme else "HIGH"
@@ -378,15 +389,37 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"
                 ptxt = f"{pressure * 100:.1f}% bids" if pressure is not None else "n/a"
                 checktxt = ", ".join(checks) if checks else "limited confirmation"
+                atr = number(metrics.get(tf, {}).get("atr"))
+                if last is not None and atr is not None and atr > 0:
+                    risk_distance = max(atr * 1.5, last * 0.002)
+                    if side == "LONG":
+                        stop = last - risk_distance
+                        target1 = last + risk_distance
+                        target2 = last + risk_distance * 2
+                    else:
+                        stop = last + risk_distance
+                        target1 = last - risk_distance
+                        target2 = last - risk_distance * 2
+                    risk_text = (
+                        f"Reference entry: {last:g} | Stop: {stop:g} | "
+                        f"TP1: {target1:g} (1:1) | TP2: {target2:g} (1:2)"
+                    )
+                else:
+                    risk_text = "Reference entry/SL/TP: unavailable (ATR data missing)"
+                if reversal_from:
+                    title = f"🔄 FUTURES SETUP REVERSAL — {reversal_from} → {side}"
+                else:
+                    title = "🚨 FUTURES CONFIRMED SETUP"
                 msg = (
-                    f"🚨 FUTURES CONFIRMED SETUP\n{eid.upper()} | {symbol} | {tf}\n"
+                    f"{title}\n{eid.upper()} | {symbol} | {tf}\n"
                     f"Bias: {side} | Quality: {score}/100\n"
                     f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
+                    f"{risk_text}\n"
                     f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
                     f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
                     f"Breakout: yes | Confirmed timeframes: {aligned_timeframes}\n"
                     f"Quality checks: {checktxt}\n"
-                    "READ-ONLY: no orders. A scanner signal is not a trade instruction."
+                    "READ-ONLY: no orders. Levels are estimates, not trade instructions."
                 )
                 notify(msg)
                 logging.info("%s %s %s CONFIRMED quality=%d x%.2f", eid, symbol, side, score, ratio)

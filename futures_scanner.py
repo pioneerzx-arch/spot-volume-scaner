@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 import ccxt
 
 EXCHANGES = ("bingx",)
-TIMEFRAMES = ("5m", "15m", "1h")
+TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
+ENTRY_TIMEFRAMES = ("5m", "15m", "1h")
+ALIGNMENT_TIMEFRAMES = ("5m", "15m", "1h", "4h")
 # Broader universe: include smaller-cap contracts, while retaining liquidity/spread guards.
 MIN_TURNOVER = 500_000
 MAX_SPREAD = 0.12
@@ -211,7 +213,8 @@ def candle_metrics(ex, symbol):
             "breakout": bool(breakout),
             "atr": round(atr, 10) if atr is not None else None,
         }
-        if ratio >= MIN_VOL_RATIO and abs(move) >= 0.15:
+        # Entry candidates remain on faster charts; 4h/1d provide trend context.
+        if tf in ENTRY_TIMEFRAMES and ratio >= MIN_VOL_RATIO and abs(move) >= 0.15:
             found.append((tf, ratio, move, c[0], bool(breakout)))
     return metrics, found
 
@@ -354,14 +357,19 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
 
     if strongest:
         tf, ratio, move, ts, breakout = strongest
-        aligned_found = [x for x in found if (x[2] > 0 and side == "LONG") or (x[2] < 0 and side == "SHORT")]
-        aligned_timeframes = len({x[0] for x in aligned_found})
-        score, book_aligned, checks = adaptive_quality(
-            side, ratio, move, oi_delta, pressure, breakout,
-            aligned_timeframes, turnover, sp
+        aligned_tfs = [
+            chart for chart in ALIGNMENT_TIMEFRAMES
+            if chart in metrics and (
+                (side == "LONG" and metrics[chart]["candle_change_pct"] > 0) or
+                (side == "SHORT" and metrics[chart]["candle_change_pct"] < 0)
+            )
+        ]
+        aligned_timeframes = len(aligned_tfs)
+        daily_move = number(metrics.get("1d", {}).get("candle_change_pct"))
+        daily_context = (
+            "LONG" if daily_move is not None and daily_move > 0 else
+            "SHORT" if daily_move is not None and daily_move < 0 else "FLAT/NA"
         )
-        aligned_found = [x for x in found if (x[2] > 0 and side == "LONG") or (x[2] < 0 and side == "SHORT")]
-        aligned_timeframes = len({x[0] for x in aligned_found})
         score, book_aligned, checks = adaptive_quality(
             side, ratio, move, oi_delta, pressure, breakout,
             aligned_timeframes, turnover, sp
@@ -417,7 +425,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                     f"{risk_text}\n"
                     f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
                     f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
-                    f"Breakout: yes | Confirmed timeframes: {aligned_timeframes}\n"
+                    f"Breakout: yes | Aligned TFs: {aligned_timeframes}/4 | 1D context: {daily_context}\n"
                     f"Quality checks: {checktxt}\n"
                     "READ-ONLY: no orders. Levels are estimates, not trade instructions."
                 )

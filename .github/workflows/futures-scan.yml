@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write
 
+# Prevent overlapping scans from racing while saving shared scanner history.
+concurrency:
+  group: bingx-futures-scanner
+  cancel-in-progress: false
+
 jobs:
   scan:
     runs-on: ubuntu-latest

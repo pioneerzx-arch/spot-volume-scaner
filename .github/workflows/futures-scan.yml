@@ -5,8 +5,8 @@ on:
     branches:
       - main
   schedule:
-    # Every five minutes, offset from the top of the hour to reduce GitHub schedule congestion.
-    - cron: "*/5 * * * *"
+    # Every five minutes, offset by two minutes to reduce GitHub schedule congestion.
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -1,7 +1,63 @@
 {
   "exchanges": {
     "bingx": {
-      "markets": []
+      "markets": [
+        {
+          "symbol": "ETH/USDT:USDT",
+          "price": 1541.94,
+          "turnover_24h_usdt": 364478417.29,
+          "spread_pct": 0.00065,
+          "funding_rate": 7.2e-05,
+          "funding_pct": 0.0072,
+          "open_interest": 174122031.85,
+          "oi_change_since_5m_plus_pct": -1.4,
+          "orderbook_bid_share_pct": 49.1,
+          "timeframes": {
+            "5m": {
+              "volume_ratio": 9.815,
+              "candle_change_pct": -0.149,
+              "close": 1543.72,
+              "candle_ts": 1798551600000,
+              "breakout": true,
+              "atr": 2.8314285714
+            },
+            "15m": {
+              "volume_ratio": 2.259,
+              "candle_change_pct": -0.237,
+              "close": 1543.72,
+              "candle_ts": 1798551000000,
+              "breakout": true,
+              "atr": 5.0321428571
+            },
+            "1h": {
+              "volume_ratio": 0.624,
+              "candle_change_pct": 0.085,
+              "close": 1549.3,
+              "candle_ts": 1798545600000,
+              "breakout": false,
+              "atr": 12.8457142857
+            },
+            "4h": {
+              "volume_ratio": 1.279,
+              "candle_change_pct": -0.477,
+              "close": 1547.98,
+              "candle_ts": 1798531200000,
+              "breakout": false,
+              "atr": 26.3057142857
+            },
+            "1d": {
+              "volume_ratio": 0.951,
+              "candle_change_pct": -0.264,
+              "close": 1573.74,
+              "candle_ts": 1798416000000,
+              "breakout": false,
+              "atr": 85.1335714286
+            }
+          },
+          "signal_side": "SHORT",
+          "signal_timeframes": 1
+        }
+      ]
     }
   }
 }

@@ -1,7 +1,63 @@
 {
   "exchanges": {
     "bingx": {
-      "markets": []
+      "markets": [
+        {
+          "symbol": "NCSKSOXL2USD/USDT:USDT",
+          "price": 38.08,
+          "turnover_24h_usdt": 10229790.9,
+          "spread_pct": 0.02626,
+          "funding_rate": 5e-05,
+          "funding_pct": 0.005,
+          "open_interest": 2753669.45,
+          "oi_change_since_5m_plus_pct": -1.869,
+          "orderbook_bid_share_pct": 56.3,
+          "timeframes": {
+            "5m": {
+              "volume_ratio": 1.729,
+              "candle_change_pct": 0.369,
+              "close": 38.11,
+              "candle_ts": 1798546200000,
+              "breakout": false,
+              "atr": 0.1521428571
+            },
+            "15m": {
+              "volume_ratio": 2.495,
+              "candle_change_pct": -0.548,
+              "close": 38.11,
+              "candle_ts": 1798545600000,
+              "breakout": true,
+              "atr": 0.3135714286
+            },
+            "1h": {
+              "volume_ratio": 1.209,
+              "candle_change_pct": -0.931,
+              "close": 38.32,
+              "candle_ts": 1798542000000,
+              "breakout": false,
+              "atr": 0.5635714286
+            },
+            "4h": {
+              "volume_ratio": 0.827,
+              "candle_change_pct": -3.573,
+              "close": 38.32,
+              "candle_ts": 1798531200000,
+              "breakout": false,
+              "atr": 1.3307142857
+            },
+            "1d": {
+              "volume_ratio": 1.669,
+              "candle_change_pct": 3.833,
+              "close": 39.55,
+              "candle_ts": 1798416000000,
+              "breakout": false,
+              "atr": 4.1928571429
+            }
+          },
+          "signal_side": "SHORT",
+          "signal_timeframes": 1
+        }
+      ]
     }
   }
 }

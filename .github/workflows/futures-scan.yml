@@ -1,5 +1,6 @@
 name: Futures Scanner
 
+# Manual push trigger to start an immediate scan; scanner logic is unchanged.
 on:
   push:
     branches:

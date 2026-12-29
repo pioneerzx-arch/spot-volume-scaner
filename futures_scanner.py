@@ -66,9 +66,9 @@ def send_status_if_due(errors):
     # explicitly confirms delivery, then stays quiet.
     if not status.get("telegram_diagnostic_sent"):
         diagnostic_ok = notify(
-            "🧪 FUTURES SCANNER TELEGRAM TEST\n"
-            "Telegram connection and message delivery are working.\n"
-            f"Time (UTC): {now_iso}\n"
+            "🧪 FUTURES SCANNER TELEGRAM TEST\\n"
+            "Telegram connection and message delivery are working.\\n"
+            f"Time (UTC): {now_iso}\\n"
             "This is a one-time diagnostic, not a trading signal."
         )
         if diagnostic_ok:
@@ -77,40 +77,24 @@ def send_status_if_due(errors):
     if error_text:
         if error_text != previous_error:
             notify(
-                "⚠️ FUTURES SCANNER ERROR\n"
-                "BingX scan failed.\n"
-                f"Time (UTC): {now_iso}\n"
-                f"Reason: {error_text}\n"
+                "⚠️ FUTURES SCANNER ERROR\\n"
+                "BingX scan failed.\\n"
+                f"Time (UTC): {now_iso}\\n"
+                f"Reason: {error_text}\\n"
                 "The scanner will retry on the next scheduled run."
             )
             status["last_error"] = error_text
     else:
         if previous_error:
             notify(
-                "✅ FUTURES SCANNER RECOVERED\n"
-                "BingX market data is available again.\n"
+                "✅ FUTURES SCANNER RECOVERED\\n"
+                "BingX market data is available again.\\n"
                 f"Time (UTC): {now_iso}"
             )
             status["last_error"] = None
 
-        last_ping = status.get("last_heartbeat")
-        due = True
-        if last_ping:
-            try:
-                from datetime import timedelta
-                due = now - datetime.fromisoformat(last_ping) >= timedelta(hours=1)
-            except (TypeError, ValueError):
-                due = True
-        if due:
-            scanned = SNAPSHOT.get("exchanges", {}).get("bingx", {}).get("contracts_scanned", 0)
-            notify(
-                "🟢 FUTURES SCANNER STATUS: RUNNING\n"
-                "Exchange: BingX | Market data: OK\n"
-                f"Contracts scanned: {scanned}\n"
-                f"Time (UTC): {now_iso}\n"
-                "Mode: read-only; no orders are placed."
-            )
-            status["last_heartbeat"] = now_iso
+    # Periodic RUNNING heartbeat intentionally disabled; Telegram will receive
+    # trading alerts and meaningful error/recovery notices only.
 
     with open(STATUS_FILE, "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False, indent=2)
@@ -217,7 +201,6 @@ def candle_metrics(ex, symbol):
         if tf in ENTRY_TIMEFRAMES and ratio >= MIN_VOL_RATIO and abs(move) >= 0.15:
             found.append((tf, ratio, move, c[0], bool(breakout)))
     return metrics, found
-
 
 
 def adaptive_quality(side, ratio, move, oi_delta, pressure, breakout, aligned_timeframes, turnover, sp):
@@ -348,10 +331,10 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 SEEN.add(warn_key)
                 cause = "price reversal + strong opposing order-book pressure"
                 notify(
-                    f"FUTURES SETUP WEAKENING — {severity}\n{eid.upper()} | {symbol}\n"
-                    f"Previous bias: {old_side} | Current price: {last}\n"
-                    f"5m candle: {m5_move:+.3f}% | Book bid share: {pressure * 100:.1f}%\n"
-                    f"Reason: {cause}\n"
+                    f"FUTURES SETUP WEAKENING — {severity}\\n{eid.upper()} | {symbol}\\n"
+                    f"Previous bias: {old_side} | Current price: {last}\\n"
+                    f"5m candle: {m5_move:+.3f}% | Book bid share: {pressure * 100:.1f}%\\n"
+                    f"Reason: {cause}\\n"
                     "Manual review required; this is not an automatic exit instruction."
                 )
 
@@ -419,14 +402,14 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 else:
                     title = "🚨 FUTURES CONFIRMED SETUP"
                 msg = (
-                    f"{title}\n{eid.upper()} | {symbol} | {tf}\n"
-                    f"Bias: {side} | Quality: {score}/100\n"
-                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
-                    f"{risk_text}\n"
-                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
-                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
-                    f"Breakout: yes | Aligned TFs: {aligned_timeframes}/4 | 1D context: {daily_context}\n"
-                    f"Quality checks: {checktxt}\n"
+                    f"{title}\\n{eid.upper()} | {symbol} | {tf}\\n"
+                    f"Bias: {side} | Quality: {score}/100\\n"
+                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
+                    f"{risk_text}\\n"
+                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\\n"
+                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\\n"
+                    f"Breakout: yes | Aligned TFs: {aligned_timeframes}/4 | 1D context: {daily_context}\\n"
+                    f"Quality checks: {checktxt}\\n"
                     "READ-ONLY: no orders. Levels are estimates, not trade instructions."
                 )
                 notify(msg)

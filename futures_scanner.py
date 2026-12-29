@@ -6,7 +6,7 @@ import ccxt
 
 EXCHANGES = ("bingx",)
 TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
-ENTRY_TIMEFRAMES = ("5m", "15m", "1h")
+ENTRY_TIMEFRAMES = ("15m", "1h")
 ALIGNMENT_TIMEFRAMES = ("5m", "15m", "1h", "4h")
 # Broader universe: include smaller-cap contracts, while retaining liquidity/spread guards.
 MIN_TURNOVER = 500_000

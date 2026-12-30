@@ -4,22 +4,22 @@
       "markets": [
         {
           "symbol": "ATH/USDT:USDT",
-          "price": 0.002558,
-          "turnover_24h_usdt": 11265766.28,
-          "spread_pct": 0.11726,
+          "price": 0.002546,
+          "turnover_24h_usdt": 11265773.14,
+          "spread_pct": 0.07855,
           "funding_rate": 5e-05,
           "funding_pct": 0.005,
-          "open_interest": 5817522.735677,
-          "oi_change_since_5m_plus_pct": 0.0,
-          "orderbook_bid_share_pct": 28.8,
+          "open_interest": 5819933.576651,
+          "oi_change_since_5m_plus_pct": 0.041,
+          "orderbook_bid_share_pct": 37.6,
           "timeframes": {
             "5m": {
-              "volume_ratio": 0.477,
-              "candle_change_pct": 0.472,
-              "close": 0.002555,
-              "candle_ts": 1798589700000,
+              "volume_ratio": 0.485,
+              "candle_change_pct": -0.352,
+              "close": 0.002546,
+              "candle_ts": 1798590000000,
               "breakout": false,
-              "atr": 8.2857e-06
+              "atr": 8.8571e-06
             },
             "15m": {
               "volume_ratio": 8.248,
@@ -59,22 +59,22 @@
         },
         {
           "symbol": "ZRO/USDT:USDT",
-          "price": 0.5171,
-          "turnover_24h_usdt": 8206401.17,
-          "spread_pct": 0.01933,
+          "price": 0.5182,
+          "turnover_24h_usdt": 8234325.79,
+          "spread_pct": 0.01932,
           "funding_rate": 5e-05,
           "funding_pct": 0.005,
           "open_interest": 3588499.5927,
-          "oi_change_since_5m_plus_pct": -1.244,
-          "orderbook_bid_share_pct": 26.9,
+          "oi_change_since_5m_plus_pct": 0.0,
+          "orderbook_bid_share_pct": 46.4,
           "timeframes": {
             "5m": {
-              "volume_ratio": 10.917,
-              "candle_change_pct": -0.213,
-              "close": 0.5158,
-              "candle_ts": 1798589700000,
+              "volume_ratio": 6.25,
+              "candle_change_pct": 0.349,
+              "close": 0.5176,
+              "candle_ts": 1798590000000,
               "breakout": false,
-              "atr": 0.0018571429
+              "atr": 0.0018785714
             },
             "15m": {
               "volume_ratio": 2.497,
@@ -107,61 +107,6 @@
               "candle_ts": 1798502400000,
               "breakout": true,
               "atr": 0.0562285714
-            }
-          },
-          "signal_side": "SHORT",
-          "signal_timeframes": 1
-        },
-        {
-          "symbol": "ETHFI/USDT:USDT",
-          "price": 0.3183,
-          "turnover_24h_usdt": 5509988.19,
-          "spread_pct": 0.03142,
-          "funding_rate": 5e-05,
-          "funding_pct": 0.005,
-          "open_interest": 3749946.6758,
-          "oi_change_since_5m_plus_pct": 0.238,
-          "orderbook_bid_share_pct": 50.8,
-          "timeframes": {
-            "5m": {
-              "volume_ratio": 0.264,
-              "candle_change_pct": 0.284,
-              "close": 0.3174,
-              "candle_ts": 1798589700000,
-              "breakout": false,
-              "atr": 0.0009714286
-            },
-            "15m": {
-              "volume_ratio": 13.252,
-              "candle_change_pct": -0.472,
-              "close": 0.3165,
-              "candle_ts": 1798588800000,
-              "breakout": false,
-              "atr": 0.0021714286
-            },
-            "1h": {
-              "volume_ratio": 0.098,
-              "candle_change_pct": -0.656,
-              "close": 0.318,
-              "candle_ts": 1798585200000,
-              "breakout": false,
-              "atr": 0.0044357143
-            },
-            "4h": {
-              "volume_ratio": 0.029,
-              "candle_change_pct": 0.347,
-              "close": 0.318,
-              "candle_ts": 1798574400000,
-              "breakout": false,
-              "atr": 0.0087428571
-            },
-            "1d": {
-              "volume_ratio": 0.803,
-              "candle_change_pct": -5.357,
-              "close": 0.318,
-              "candle_ts": 1798502400000,
-              "breakout": true,
-              "atr": 0.02365
             }
           },
           "signal_side": "SHORT",

@@ -4,22 +4,22 @@
       "markets": [
         {
           "symbol": "WLD/USDT:USDT",
-          "price": 0.2396,
-          "turnover_24h_usdt": 14821445.18,
-          "spread_pct": 0.04176,
-          "funding_rate": -0.000173,
-          "funding_pct": -0.0173,
-          "open_interest": 9018601.1937,
-          "oi_change_since_5m_plus_pct": 1.108,
-          "orderbook_bid_share_pct": 47.6,
+          "price": 0.2391,
+          "turnover_24h_usdt": 14799935.38,
+          "spread_pct": 0.04181,
+          "funding_rate": -0.0001772,
+          "funding_pct": -0.01772,
+          "open_interest": 9219219.8697,
+          "oi_change_since_5m_plus_pct": 2.224,
+          "orderbook_bid_share_pct": 44.2,
           "timeframes": {
             "5m": {
-              "volume_ratio": 0.063,
-              "candle_change_pct": -0.167,
-              "close": 0.2393,
-              "candle_ts": 1798600500000,
+              "volume_ratio": 0.091,
+              "candle_change_pct": -0.125,
+              "close": 0.239,
+              "candle_ts": 1798600800000,
               "breakout": false,
-              "atr": 0.0008428571
+              "atr": 0.0008357143
             },
             "15m": {
               "volume_ratio": 4.824,
@@ -58,23 +58,78 @@
           "signal_timeframes": 1
         },
         {
+          "symbol": "COMP/USDT:USDT",
+          "price": 9.97,
+          "turnover_24h_usdt": 5790771.61,
+          "spread_pct": 0.10025,
+          "funding_rate": 0.0001,
+          "funding_pct": 0.01,
+          "open_interest": 3785495.83,
+          "oi_change_since_5m_plus_pct": -0.194,
+          "orderbook_bid_share_pct": 48.1,
+          "timeframes": {
+            "5m": {
+              "volume_ratio": 0.959,
+              "candle_change_pct": -0.2,
+              "close": 9.97,
+              "candle_ts": 1798600800000,
+              "breakout": false,
+              "atr": 0.0257142857
+            },
+            "15m": {
+              "volume_ratio": 9.556,
+              "candle_change_pct": 0.201,
+              "close": 9.98,
+              "candle_ts": 1798599600000,
+              "breakout": false,
+              "atr": 0.0478571429
+            },
+            "1h": {
+              "volume_ratio": 0.029,
+              "candle_change_pct": 0.505,
+              "close": 9.96,
+              "candle_ts": 1798596000000,
+              "breakout": false,
+              "atr": 0.1107142857
+            },
+            "4h": {
+              "volume_ratio": 0.001,
+              "candle_change_pct": 1.025,
+              "close": 9.86,
+              "candle_ts": 1798574400000,
+              "breakout": false,
+              "atr": 0.1728571429
+            },
+            "1d": {
+              "volume_ratio": 0.922,
+              "candle_change_pct": 0.305,
+              "close": 9.86,
+              "candle_ts": 1798502400000,
+              "breakout": false,
+              "atr": 0.4921428571
+            }
+          },
+          "signal_side": "LONG",
+          "signal_timeframes": 1
+        },
+        {
           "symbol": "NCCO1OILBRENT2USD/USDT:USDT",
-          "price": 86.56,
-          "turnover_24h_usdt": 5771101.9,
+          "price": 86.61,
+          "turnover_24h_usdt": 5766311.72,
           "spread_pct": 0.01155,
           "funding_rate": 5e-05,
           "funding_pct": 0.005,
           "open_interest": 1043182.85,
           "oi_change_since_5m_plus_pct": 0.0,
-          "orderbook_bid_share_pct": 51.9,
+          "orderbook_bid_share_pct": 61.8,
           "timeframes": {
             "5m": {
-              "volume_ratio": 0.116,
-              "candle_change_pct": -0.115,
-              "close": 86.56,
-              "candle_ts": 1798600500000,
+              "volume_ratio": 0.061,
+              "candle_change_pct": 0.023,
+              "close": 86.58,
+              "candle_ts": 1798600800000,
               "breakout": false,
-              "atr": 0.1221428571
+              "atr": 0.1185714286
             },
             "15m": {
               "volume_ratio": 0.182,

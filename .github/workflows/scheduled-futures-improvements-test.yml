@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: bingx-futures-improvements-test
@@ -28,10 +28,21 @@ jobs:
         run: pip install -r requirements.txt
       - name: Check Python syntax
         run: python -m py_compile futures_scanner.py
-      - name: Run improved scanner (read-only, Telegram disabled)
+      - name: Run improved scanner (read-only, TEST signals to Telegram)
         env:
           PYTHONUNBUFFERED: "1"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: "449583383"
         run: python futures_scanner.py
+      - name: Save test scanner history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add futures_seen.json oi_history.json previous_snapshot.json scanner_status.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update improvements test scanner history"
+            git push origin futures-scanner-improvements
+          fi
       - name: Upload test data
         if: always()
         uses: actions/upload-artifact@v4

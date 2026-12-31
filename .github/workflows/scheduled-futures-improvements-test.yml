@@ -1,0 +1,46 @@
+name: Scheduled BingX Futures Improvements Test
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bingx-futures-improvements-test
+  cancel-in-progress: false
+
+jobs:
+  read-only-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: futures-scanner-improvements
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Check Python syntax
+        run: python -m py_compile futures_scanner.py
+      - name: Run improved scanner (read-only, Telegram disabled)
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python futures_scanner.py
+      - name: Upload test data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingx-improvements-${{ github.run_id }}
+          path: |
+            market_snapshot.json
+            oi_history.json
+            futures_seen.json
+            scanner_status.json
+          if-no-files-found: warn
+          retention-days: 14

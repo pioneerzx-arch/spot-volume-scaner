@@ -355,7 +355,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 SEEN.add(warn_key)
                 cause = "price reversal + strong opposing order-book pressure"
                 notify(
-                    f"FUTURES SETUP WEAKENING — {severity}\n{eid.upper()} | {symbol}\n"
+                    f"!TEST!\nFUTURES SETUP WEAKENING — {severity}\n{eid.upper()} | {symbol}\n"
                     f"Previous bias: {old_side} | Current price: {last}\n"
                     f"5m candle: {m5_move:+.3f}% | Book bid share: {pressure * 100:.1f}%\n"
                     f"Reason: {cause}\n"
@@ -417,7 +417,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 SEEN.add(key)
                 if tier == "EARLY":
                     notify(
-                        f"👀 FUTURES EARLY — OBSERVATION ONLY\n{eid.upper()} | {symbol} | {tf}\n"
+                        f"!TEST!\n👀 FUTURES EARLY — OBSERVATION ONLY\n{eid.upper()} | {symbol} | {tf}\n"
                         f"Bias: {side} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
                         f"Aligned TFs: {aligned_timeframes}/4 | 1D: {daily_context}\n"
                         "Not a confirmed entry. Wait for OI, order-book and breakout confirmation."
@@ -450,7 +450,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                     if reversal_from:
                         title = f"🔄 {tier} REVERSAL — {reversal_from} → {side}"
                     msg = (
-                        f"{title}\n{eid.upper()} | {symbol} | {tf}\n"
+                        f"!TEST!\n{title}\n{eid.upper()} | {symbol} | {tf}\n"
                         f"Bias: {side} | Quality: {score}/100\n"
                         f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
                         f"{risk_text}\n"

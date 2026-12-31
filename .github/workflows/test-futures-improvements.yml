@@ -1,6 +1,9 @@
 name: Test BingX Futures Improvements
 
 on:
+  push:
+    branches:
+      - futures-scanner-improvements
   workflow_dispatch:
 
 permissions:

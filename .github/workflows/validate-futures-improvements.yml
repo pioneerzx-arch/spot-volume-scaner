@@ -1,0 +1,34 @@
+name: Validate Futures Scanner Improvements
+
+on:
+  push:
+    branches:
+      - futures-scanner-improvements
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile scanner
+        run: python -m py_compile futures_scanner.py
+      - name: Check read-only and configuration invariants
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          source = Path("futures_scanner.py").read_text(encoding="utf-8")
+          tree = ast.parse(source)
+          assert 'EXCHANGES = ("bingx",)' in source
+          assert 'ENTRY_TIMEFRAMES = ("15m", "1h")' in source
+          assert "create_order" not in source
+          assert "fetch_order_book" in source
+          assert "PREMIUM" in source and "QUALITY" in source and "EARLY" in source
+          print("Syntax and read-only scanner invariants passed.")
+          PY

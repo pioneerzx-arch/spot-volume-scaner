@@ -416,11 +416,21 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
             if key not in SEEN:
                 SEEN.add(key)
                 if tier == "EARLY":
+                    if pressure is not None:
+                        bid_share = pressure * 100
+                        ask_share = 100 - bid_share
+                        book_text = (
+                            f"Bids {bid_share:.1f}% | Asks {ask_share:.1f}% "
+                            f"| Stability {book_stability}/3"
+                        )
+                    else:
+                        book_text = "Unavailable"
                     notify(
                         f"!TEST!\n👀 FUTURES EARLY — OBSERVATION ONLY\n{eid.upper()} | {symbol} | {tf}\n"
                         f"Bias: {side} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
+                        f"Order Book: {book_text}\n"
                         f"Aligned TFs: {aligned_timeframes}/4 | 1D: {daily_context}\n"
-                        "Not a confirmed entry. Wait for OI, order-book and breakout confirmation."
+                        "Not a confirmed entry. Order-book data is informational, not confirmation."
                     )
                     logging.info("%s %s %s EARLY x%.2f", eid, symbol, side, ratio)
                 else:

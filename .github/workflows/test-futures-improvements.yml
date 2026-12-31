@@ -1,0 +1,37 @@
+name: Test BingX Futures Improvements
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: futures-scanner-improvements
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run read-only market scan (Telegram disabled)
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python futures_scanner.py
+      - name: Upload test snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingx-futures-improvements-test
+          path: |
+            market_snapshot.json
+            oi_history.json
+            futures_seen.json
+            scanner_status.json
+          if-no-files-found: warn
+          retention-days: 7

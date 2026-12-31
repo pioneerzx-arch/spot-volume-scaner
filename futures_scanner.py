@@ -392,8 +392,6 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
         if late_entry:
             checks.append("late-entry risk")
         stable_book = book_stability >= 2
-        # Only high-conviction CONFIRMED SETUP alerts are sent. No early warnings
-        # or entry candidates are sent to Telegram.
         strong_book = (
             pressure is not None and
             ((side == "LONG" and pressure >= 0.60) or
@@ -418,55 +416,52 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 SEEN.add(key)
                 if tier == "EARLY":
                     notify(
-                        f"👀 FUTURES EARLY — OBSERVATION ONLY\\n{eid.upper()} | {symbol} | {tf}\\n"
-                        f"Bias: {side} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
-                        f"Aligned TFs: {aligned_timeframes}/4 | 1D: {daily_context}\\n"
+                        f"👀 FUTURES EARLY — OBSERVATION ONLY\n{eid.upper()} | {symbol} | {tf}\n"
+                        f"Bias: {side} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
+                        f"Aligned TFs: {aligned_timeframes}/4 | 1D: {daily_context}\n"
                         "Not a confirmed entry. Wait for OI, order-book and breakout confirmation."
                     )
                     logging.info("%s %s %s EARLY x%.2f", eid, symbol, side, ratio)
                 else:
-            key = f"CONFIRMED|{eid}|{symbol}|{tf}|{ts}|{side}"
-            if key not in SEEN:
-                SEEN.add(key)
-                ftxt = f"{funding * 100:.4f}%" if funding is not None else "n/a"
-                oitxt = f"{oi:.2f}" if oi is not None else "n/a"
-                odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"
-                ptxt = f"{pressure * 100:.1f}% bids" if pressure is not None else "n/a"
-                checktxt = ", ".join(checks) if checks else "limited confirmation"
-                atr = number(metrics.get(tf, {}).get("atr"))
-                if last is not None and atr is not None and atr > 0:
-                    risk_distance = max(atr * 1.5, last * 0.002)
-                    if side == "LONG":
-                        stop = last - risk_distance
-                        target1 = last + risk_distance
-                        target2 = last + risk_distance * 2
+                    ftxt = f"{funding * 100:.4f}%" if funding is not None else "n/a"
+                    oitxt = f"{oi:.2f}" if oi is not None else "n/a"
+                    odtxt = f"{oi_delta:+.2f}%" if oi_delta is not None else "not enough history"
+                    ptxt = f"{pressure * 100:.1f}% bids" if pressure is not None else "n/a"
+                    checktxt = ", ".join(checks) if checks else "limited confirmation"
+                    atr = number(metrics.get(tf, {}).get("atr"))
+                    if last is not None and atr is not None and atr > 0:
+                        risk_distance = max(atr * 1.5, last * 0.002)
+                        if side == "LONG":
+                            stop = last - risk_distance
+                            target1 = last + risk_distance
+                            target2 = last + risk_distance * 2
+                        else:
+                            stop = last + risk_distance
+                            target1 = last - risk_distance
+                            target2 = last - risk_distance * 2
+                        risk_text = (
+                            f"Reference entry: {last:g} | Stop: {stop:g} | "
+                            f"TP1: {target1:g} (1:1) | TP2: {target2:g} (1:2)"
+                        )
                     else:
-                        stop = last + risk_distance
-                        target1 = last - risk_distance
-                        target2 = last - risk_distance * 2
-                    risk_text = (
-                        f"Reference entry: {last:g} | Stop: {stop:g} | "
-                        f"TP1: {target1:g} (1:1) | TP2: {target2:g} (1:2)"
-                    )
-                else:
-                    risk_text = "Reference entry/SL/TP: unavailable (ATR data missing)"
-                if reversal_from:
-                    title = f"🔄 FUTURES {tier} REVERSAL — {reversal_from} → {side}"
-                else:
+                        risk_text = "Reference entry/SL/TP: unavailable (ATR data missing)"
                     title = "🚨 FUTURES PREMIUM SETUP" if tier == "PREMIUM" else "🟡 FUTURES QUALITY SETUP"
-                msg = (
-                    f"{title}\n{eid.upper()} | {symbol} | {tf}\n"
-                    f"Bias: {side} | Quality: {score}/100\n"
-                    f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
-                    f"{risk_text}\n"
-                    f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
-                    f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
-                    f"Breakout: yes | Aligned TFs: {aligned_timeframes}/4 | 1D context: {daily_context}\n"
-                    f"Quality checks: {checktxt}\n"
-                    "READ-ONLY: no orders. Levels are estimates, not trade instructions."
-                )
-                notify(msg)
-                logging.info("%s %s %s %s quality=%d x%.2f", eid, symbol, side, tier, score, ratio)
+                    if reversal_from:
+                        title = f"🔄 {tier} REVERSAL — {reversal_from} → {side}"
+                    msg = (
+                        f"{title}\n{eid.upper()} | {symbol} | {tf}\n"
+                        f"Bias: {side} | Quality: {score}/100\n"
+                        f"Price: {last} | Volume x{ratio:.2f} | Candle {move:+.2f}%\n"
+                        f"{risk_text}\n"
+                        f"24h turnover: {turnover:,.0f} USDT | Spread: {sp:.3f}%\n"
+                        f"Funding: {ftxt} | OI: {oitxt} | OI change: {odtxt} | Book: {ptxt}\n"
+                        f"Breakout: confirmed | Book stability: {book_stability}/3 | "
+                        f"Aligned TFs: {aligned_timeframes}/4 | 1D context: {daily_context}\n"
+                        f"Quality checks: {checktxt}\n"
+                        "READ-ONLY: no orders. Levels are estimates, not trade instructions."
+                    )
+                    notify(msg)
+                    logging.info("%s %s %s %s quality=%d x%.2f", eid, symbol, side, tier, score, ratio)
         else:
             logging.info(
                 "%s %s %s rejected: quality=%d OI=%s book=%s breakout=%s aligned_tfs=%d",

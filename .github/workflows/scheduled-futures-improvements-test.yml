@@ -2,7 +2,7 @@ name: Scheduled BingX Futures Improvements Test
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/2 * * * *"
   workflow_dispatch:
 
 permissions:

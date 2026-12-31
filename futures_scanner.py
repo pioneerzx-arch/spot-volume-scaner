@@ -190,8 +190,9 @@ def candle_metrics(ex, symbol):
         quote_volume = c[5] * c[4]
         ratio = quote_volume / base if base else 0
         move = ((c[4] - c[1]) / c[1] * 100) if c[1] else 0
-        prior_high = max(x[2] for x in closed[-21:-1])
-        prior_low = min(x[3] for x in closed[-21:-1])
+        # The reference range excludes both confirmation candles.
+        prior_high = max(x[2] for x in closed[-22:-2])
+        prior_low = min(x[3] for x in closed[-22:-2])
         side_up = move >= 0
         breakout_level = prior_high if side_up else prior_low
         previous_close = closed[-2][4]

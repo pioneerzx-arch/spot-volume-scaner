@@ -158,12 +158,23 @@ def get_funding(ex, symbol):
 
 
 def book_pressure(ex, symbol):
-    book = optional(ex.fetch_order_book, symbol, 20)
-    if not book:
-        return None
-    bids = sum(p * a for p, a in book.get("bids", [])[:10])
-    asks = sum(p * a for p, a in book.get("asks", [])[:10])
-    return bids / (bids + asks) if bids + asks else None
+    """Median of three short-interval order-book samples; return pressure and stability."""
+    samples = []
+    for idx in range(3):
+        book = optional(ex.fetch_order_book, symbol, 20)
+        if book:
+            bids = sum(p * a for p, a in book.get("bids", [])[:10])
+            asks = sum(p * a for p, a in book.get("asks", [])[:10])
+            if bids + asks:
+                samples.append(bids / (bids + asks))
+        if idx < 2:
+            time.sleep(0.8)
+    if not samples:
+        return None, 0
+    samples.sort()
+    pressure = samples[len(samples) // 2]
+    stability = sum(1 for value in samples if (value >= 0.5) == (pressure >= 0.5))
+    return pressure, stability
 
 
 def candle_metrics(ex, symbol):
@@ -181,7 +192,15 @@ def candle_metrics(ex, symbol):
         move = ((c[4] - c[1]) / c[1] * 100) if c[1] else 0
         prior_high = max(x[2] for x in closed[-21:-1])
         prior_low = min(x[3] for x in closed[-21:-1])
-        breakout = c[4] > prior_high if move >= 0 else c[4] < prior_low
+        side_up = move >= 0
+        breakout_level = prior_high if side_up else prior_low
+        previous_close = closed[-2][4]
+        close_position = ((c[4] - c[3]) / (c[2] - c[3])) if c[2] > c[3] else 0.5
+        breakout = (
+            c[4] > prior_high and previous_close > prior_high and close_position >= 0.65
+            if side_up else
+            c[4] < prior_low and previous_close < prior_low and close_position <= 0.35
+        )
         # ATR and recent range are used to calculate reference risk levels.
         trs = []
         for idx in range(max(1, len(closed) - 14), len(closed)):
@@ -195,7 +214,10 @@ def candle_metrics(ex, symbol):
             "close": c[4],
             "candle_ts": c[0],
             "breakout": bool(breakout),
+            "breakout_level": breakout_level,
+            "close_position": round(close_position, 3),
             "atr": round(atr, 10) if atr is not None else None,
+            "atr_pct": round((atr / c[4]) * 100, 3) if atr is not None and c[4] else None,
         }
         # Entry candidates remain on faster charts; 4h/1d provide trend context.
         if tf in ENTRY_TIMEFRAMES and ratio >= MIN_VOL_RATIO and abs(move) >= 0.15:
@@ -281,7 +303,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
     metrics, found = candle_metrics(ex, symbol)
     oi = get_oi(ex, symbol)
     funding = get_funding(ex, symbol)
-    pressure = book_pressure(ex, symbol)
+    pressure, book_stability = book_pressure(ex, symbol)
     oi_delta = oi_change(eid, symbol, oi)
     last = number(ticker.get("last"))
     side = None
@@ -299,6 +321,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
         "open_interest": oi,
         "oi_change_since_5m_plus_pct": round(oi_delta, 3) if oi_delta is not None else None,
         "orderbook_bid_share_pct": round(pressure * 100, 1) if pressure is not None else None,
+        "orderbook_stable_samples": book_stability,
         "timeframes": metrics,
         "signal_side": side,
         "signal_timeframes": len(found),
@@ -357,6 +380,18 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
             side, ratio, move, oi_delta, pressure, breakout,
             aligned_timeframes, turnover, sp
         )
+        daily_opposed = daily_context in ("LONG", "SHORT") and daily_context != side
+        if daily_opposed:
+            score = max(0, score - 15)
+            checks.append("against 1D trend (-15)")
+        atr_pct = number(metrics.get(tf, {}).get("atr_pct"))
+        late_entry = (
+            (atr_pct is not None and abs(move) > max(1.5 * atr_pct, 0.9))
+            or abs(move) >= 2.5
+        )
+        if late_entry:
+            checks.append("late-entry risk")
+        stable_book = book_stability >= 2
         # Only high-conviction CONFIRMED SETUP alerts are sent. No early warnings
         # or entry candidates are sent to Telegram.
         strong_book = (
@@ -364,14 +399,32 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
             ((side == "LONG" and pressure >= 0.60) or
              (side == "SHORT" and pressure <= 0.40))
         )
-        confirmed = (
-            score >= 85
-            and oi_delta is not None and oi_delta >= 0.50
-            and strong_book
-            and breakout
-            and aligned_timeframes >= 2
+        quality_candidate = (
+            score >= 80 and oi_delta is not None and oi_delta >= 0.50
+            and strong_book and breakout and stable_book and not late_entry
         )
-        if confirmed:
+        premium_candidate = (
+            score >= 85 and quality_candidate and aligned_timeframes >= 2
+            and not daily_opposed
+        )
+        early_candidate = (
+            ratio >= MIN_VOL_RATIO and abs(move) >= 0.20
+            and aligned_timeframes >= 1 and not late_entry
+        )
+        tier = "PREMIUM" if premium_candidate else "QUALITY" if quality_candidate else "EARLY" if early_candidate else None
+        if tier:
+            key = f"{tier}|{eid}|{symbol}|{tf}|{ts}|{side}"
+            if key not in SEEN:
+                SEEN.add(key)
+                if tier == "EARLY":
+                    notify(
+                        f"👀 FUTURES EARLY — OBSERVATION ONLY\\n{eid.upper()} | {symbol} | {tf}\\n"
+                        f"Bias: {side} | Volume x{ratio:.2f} | Candle {move:+.2f}%\\n"
+                        f"Aligned TFs: {aligned_timeframes}/4 | 1D: {daily_context}\\n"
+                        "Not a confirmed entry. Wait for OI, order-book and breakout confirmation."
+                    )
+                    logging.info("%s %s %s EARLY x%.2f", eid, symbol, side, ratio)
+                else:
             key = f"CONFIRMED|{eid}|{symbol}|{tf}|{ts}|{side}"
             if key not in SEEN:
                 SEEN.add(key)
@@ -398,9 +451,9 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                 else:
                     risk_text = "Reference entry/SL/TP: unavailable (ATR data missing)"
                 if reversal_from:
-                    title = f"🔄 FUTURES SETUP REVERSAL — {reversal_from} → {side}"
+                    title = f"🔄 FUTURES {tier} REVERSAL — {reversal_from} → {side}"
                 else:
-                    title = "🚨 FUTURES CONFIRMED SETUP"
+                    title = "🚨 FUTURES PREMIUM SETUP" if tier == "PREMIUM" else "🟡 FUTURES QUALITY SETUP"
                 msg = (
                     f"{title}\n{eid.upper()} | {symbol} | {tf}\n"
                     f"Bias: {side} | Quality: {score}/100\n"
@@ -413,7 +466,7 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
                     "READ-ONLY: no orders. Levels are estimates, not trade instructions."
                 )
                 notify(msg)
-                logging.info("%s %s %s CONFIRMED quality=%d x%.2f", eid, symbol, side, score, ratio)
+                logging.info("%s %s %s %s quality=%d x%.2f", eid, symbol, side, tier, score, ratio)
         else:
             logging.info(
                 "%s %s %s rejected: quality=%d OI=%s book=%s breakout=%s aligned_tfs=%d",

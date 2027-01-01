@@ -4,22 +4,22 @@
       "markets": [
         {
           "symbol": "UNI/USDT:USDT",
-          "price": 4.813,
-          "turnover_24h_usdt": 30295840.46,
-          "spread_pct": 0.02078,
-          "funding_rate": 3.8e-05,
-          "funding_pct": 0.0038,
-          "open_interest": 19873262.132,
-          "oi_change_since_5m_plus_pct": 2.53,
-          "orderbook_bid_share_pct": 42.7,
+          "price": 4.815,
+          "turnover_24h_usdt": 30305810.97,
+          "spread_pct": 0.02077,
+          "funding_rate": 3.9e-05,
+          "funding_pct": 0.0039,
+          "open_interest": 19647757.555,
+          "oi_change_since_5m_plus_pct": -1.135,
+          "orderbook_bid_share_pct": 65.0,
           "timeframes": {
             "5m": {
-              "volume_ratio": 0.62,
-              "candle_change_pct": -0.125,
-              "close": 4.81,
-              "candle_ts": 1798791000000,
+              "volume_ratio": 0.141,
+              "candle_change_pct": 0.125,
+              "close": 4.816,
+              "candle_ts": 1798791300000,
               "breakout": false,
-              "atr": 0.0102857143
+              "atr": 0.0104285714
             },
             "15m": {
               "volume_ratio": 0.463,
@@ -58,78 +58,23 @@
           "signal_timeframes": 1
         },
         {
-          "symbol": "KAS/USDT:USDT",
-          "price": 0.0214,
-          "turnover_24h_usdt": 15299631.76,
-          "spread_pct": 0.04672,
-          "funding_rate": 5e-05,
-          "funding_pct": 0.005,
-          "open_interest": 9810925.29084,
-          "oi_change_since_5m_plus_pct": 0.0,
-          "orderbook_bid_share_pct": 48.4,
-          "timeframes": {
-            "5m": {
-              "volume_ratio": 0.001,
-              "candle_change_pct": -0.187,
-              "close": 0.0214,
-              "candle_ts": 1798791000000,
-              "breakout": false,
-              "atr": 4.92857e-05
-            },
-            "15m": {
-              "volume_ratio": 0.097,
-              "candle_change_pct": -0.233,
-              "close": 0.0214,
-              "candle_ts": 1798790400000,
-              "breakout": true,
-              "atr": 7.35714e-05
-            },
-            "1h": {
-              "volume_ratio": 3.21,
-              "candle_change_pct": -0.878,
-              "close": 0.02145,
-              "candle_ts": 1798786800000,
-              "breakout": false,
-              "atr": 0.0002157143
-            },
-            "4h": {
-              "volume_ratio": 3.517,
-              "candle_change_pct": -0.602,
-              "close": 0.02145,
-              "candle_ts": 1798776000000,
-              "breakout": false,
-              "atr": 0.00056
-            },
-            "1d": {
-              "volume_ratio": 1.525,
-              "candle_change_pct": -0.46,
-              "close": 0.02164,
-              "candle_ts": 1798675200000,
-              "breakout": false,
-              "atr": 0.0014492857
-            }
-          },
-          "signal_side": "SHORT",
-          "signal_timeframes": 1
-        },
-        {
           "symbol": "LDO/USDT:USDT",
-          "price": 0.2243,
-          "turnover_24h_usdt": 15295002.56,
-          "spread_pct": 0.04459,
+          "price": 0.2241,
+          "turnover_24h_usdt": 15294082.07,
+          "spread_pct": 0.08921,
           "funding_rate": 0.0001,
           "funding_pct": 0.01,
-          "open_interest": 11123749.937,
-          "oi_change_since_5m_plus_pct": 0.047,
-          "orderbook_bid_share_pct": 53.1,
+          "open_interest": 11312667.4412,
+          "oi_change_since_5m_plus_pct": 1.698,
+          "orderbook_bid_share_pct": 54.6,
           "timeframes": {
             "5m": {
-              "volume_ratio": 73.789,
-              "candle_change_pct": -0.312,
-              "close": 0.224,
-              "candle_ts": 1798791000000,
+              "volume_ratio": 0.005,
+              "candle_change_pct": 0.134,
+              "close": 0.2243,
+              "candle_ts": 1798791300000,
               "breakout": false,
-              "atr": 0.0007785714
+              "atr": 0.0008
             },
             "15m": {
               "volume_ratio": 2.725,
@@ -168,23 +113,78 @@
           "signal_timeframes": 1
         },
         {
+          "symbol": "KAS/USDT:USDT",
+          "price": 0.02141,
+          "turnover_24h_usdt": 15269437.29,
+          "spread_pct": 0.0467,
+          "funding_rate": 5e-05,
+          "funding_pct": 0.005,
+          "open_interest": 9810925.29084,
+          "oi_change_since_5m_plus_pct": 0.0,
+          "orderbook_bid_share_pct": 54.6,
+          "timeframes": {
+            "5m": {
+              "volume_ratio": 0.001,
+              "candle_change_pct": 0.047,
+              "close": 0.02141,
+              "candle_ts": 1798791300000,
+              "breakout": false,
+              "atr": 4.85714e-05
+            },
+            "15m": {
+              "volume_ratio": 0.097,
+              "candle_change_pct": -0.233,
+              "close": 0.0214,
+              "candle_ts": 1798790400000,
+              "breakout": true,
+              "atr": 7.35714e-05
+            },
+            "1h": {
+              "volume_ratio": 3.21,
+              "candle_change_pct": -0.878,
+              "close": 0.02145,
+              "candle_ts": 1798786800000,
+              "breakout": false,
+              "atr": 0.0002157143
+            },
+            "4h": {
+              "volume_ratio": 3.517,
+              "candle_change_pct": -0.602,
+              "close": 0.02145,
+              "candle_ts": 1798776000000,
+              "breakout": false,
+              "atr": 0.00056
+            },
+            "1d": {
+              "volume_ratio": 1.525,
+              "candle_change_pct": -0.46,
+              "close": 0.02164,
+              "candle_ts": 1798675200000,
+              "breakout": false,
+              "atr": 0.0014492857
+            }
+          },
+          "signal_side": "SHORT",
+          "signal_timeframes": 1
+        },
+        {
           "symbol": "BLUR/USDT:USDT",
-          "price": 0.002855,
-          "turnover_24h_usdt": 15148563.08,
-          "spread_pct": 0.03503,
+          "price": 0.002857,
+          "turnover_24h_usdt": 15145192.61,
+          "spread_pct": 0.035,
           "funding_rate": 1.7e-05,
           "funding_pct": 0.0017,
           "open_interest": 5775864.788387,
           "oi_change_since_5m_plus_pct": 0.0,
-          "orderbook_bid_share_pct": 64.4,
+          "orderbook_bid_share_pct": 45.3,
           "timeframes": {
             "5m": {
-              "volume_ratio": 0.003,
-              "candle_change_pct": -0.592,
-              "close": 0.002855,
-              "candle_ts": 1798791000000,
-              "breakout": true,
-              "atr": 8.0714e-06
+              "volume_ratio": 0.002,
+              "candle_change_pct": 0.07,
+              "close": 0.002857,
+              "candle_ts": 1798791300000,
+              "breakout": false,
+              "atr": 8.2143e-06
             },
             "15m": {
               "volume_ratio": 13.464,
@@ -224,22 +224,22 @@
         },
         {
           "symbol": "ENS/USDT:USDT",
-          "price": 2.858,
-          "turnover_24h_usdt": 13040062.3,
-          "spread_pct": 0.035,
+          "price": 2.859,
+          "turnover_24h_usdt": 13040692.57,
+          "spread_pct": 0.03497,
           "funding_rate": 0.0001,
           "funding_pct": 0.01,
           "open_interest": 8767368.624,
           "oi_change_since_5m_plus_pct": 0.0,
-          "orderbook_bid_share_pct": 52.8,
+          "orderbook_bid_share_pct": 52.3,
           "timeframes": {
             "5m": {
-              "volume_ratio": 0.002,
-              "candle_change_pct": -0.105,
-              "close": 2.857,
-              "candle_ts": 1798791000000,
+              "volume_ratio": 0.0,
+              "candle_change_pct": 0.14,
+              "close": 2.861,
+              "candle_ts": 1798791300000,
               "breakout": false,
-              "atr": 0.0054285714
+              "atr": 0.0056428571
             },
             "15m": {
               "volume_ratio": 0.001,
@@ -279,22 +279,22 @@
         },
         {
           "symbol": "BANANA/USDT:USDT",
-          "price": 4.848,
-          "turnover_24h_usdt": 12814824.73,
-          "spread_pct": 0.02062,
-          "funding_rate": -0.0009636,
-          "funding_pct": -0.09636,
-          "open_interest": 1731852.927,
-          "oi_change_since_5m_plus_pct": 1.04,
-          "orderbook_bid_share_pct": 32.4,
+          "price": 4.776,
+          "turnover_24h_usdt": 12861414.43,
+          "spread_pct": 0.0419,
+          "funding_rate": -0.001497,
+          "funding_pct": -0.1497,
+          "open_interest": 1736043.007,
+          "oi_change_since_5m_plus_pct": 0.242,
+          "orderbook_bid_share_pct": 45.6,
           "timeframes": {
             "5m": {
-              "volume_ratio": 1.25,
-              "candle_change_pct": -3.65,
-              "close": 4.831,
-              "candle_ts": 1798791000000,
-              "breakout": true,
-              "atr": 0.1113571429
+              "volume_ratio": 0.553,
+              "candle_change_pct": -0.352,
+              "close": 4.814,
+              "candle_ts": 1798791300000,
+              "breakout": false,
+              "atr": 0.1108571429
             },
             "15m": {
               "volume_ratio": 0.707,
@@ -335,21 +335,21 @@
         {
           "symbol": "CRV/USDT:USDT",
           "price": 0.1282,
-          "turnover_24h_usdt": 11437270.43,
+          "turnover_24h_usdt": 11434456.72,
           "spread_pct": 0.07803,
           "funding_rate": 0.0001,
           "funding_pct": 0.01,
-          "open_interest": 8384571.8651,
-          "oi_change_since_5m_plus_pct": 0.0,
-          "orderbook_bid_share_pct": 46.2,
+          "open_interest": 8380695.5853,
+          "oi_change_since_5m_plus_pct": -0.046,
+          "orderbook_bid_share_pct": 46.1,
           "timeframes": {
             "5m": {
-              "volume_ratio": 1.474,
-              "candle_change_pct": 0.0,
-              "close": 0.1283,
-              "candle_ts": 1798791000000,
+              "volume_ratio": 0.001,
+              "candle_change_pct": -0.156,
+              "close": 0.1281,
+              "candle_ts": 1798791300000,
               "breakout": false,
-              "atr": 0.0003357143
+              "atr": 0.0003214286
             },
             "15m": {
               "volume_ratio": 0.858,
@@ -389,22 +389,22 @@
         },
         {
           "symbol": "PUMP/USDT:USDT",
-          "price": 0.003596,
-          "turnover_24h_usdt": 7931425.42,
-          "spread_pct": 0.02781,
+          "price": 0.003594,
+          "turnover_24h_usdt": 7916452.21,
+          "spread_pct": 0.02782,
           "funding_rate": 5e-05,
           "funding_pct": 0.005,
-          "open_interest": 2725433.434222,
-          "oi_change_since_5m_plus_pct": 0.0,
-          "orderbook_bid_share_pct": 37.4,
+          "open_interest": 2782382.045221,
+          "oi_change_since_5m_plus_pct": 2.09,
+          "orderbook_bid_share_pct": 47.3,
           "timeframes": {
             "5m": {
-              "volume_ratio": 4.191,
-              "candle_change_pct": -0.166,
-              "close": 0.003598,
-              "candle_ts": 1798791000000,
+              "volume_ratio": 0.132,
+              "candle_change_pct": 0.056,
+              "close": 0.0036,
+              "candle_ts": 1798791300000,
               "breakout": false,
-              "atr": 1.10714e-05
+              "atr": 1.08571e-05
             },
             "15m": {
               "volume_ratio": 6.349,
@@ -444,22 +444,22 @@
         },
         {
           "symbol": "SEI/USDT:USDT",
-          "price": 0.03017,
-          "turnover_24h_usdt": 5393663.03,
-          "spread_pct": 0.03315,
+          "price": 0.03014,
+          "turnover_24h_usdt": 5393914.09,
+          "spread_pct": 0.06633,
           "funding_rate": 0.0001,
           "funding_pct": 0.01,
-          "open_interest": 4030217.25096,
-          "oi_change_since_5m_plus_pct": -1.073,
-          "orderbook_bid_share_pct": 53.7,
+          "open_interest": 3991941.3856,
+          "oi_change_since_5m_plus_pct": -0.95,
+          "orderbook_bid_share_pct": 50.1,
           "timeframes": {
             "5m": {
-              "volume_ratio": 13.831,
-              "candle_change_pct": -0.199,
-              "close": 0.03016,
-              "candle_ts": 1798791000000,
+              "volume_ratio": 0.044,
+              "candle_change_pct": -0.066,
+              "close": 0.03014,
+              "candle_ts": 1798791300000,
               "breakout": false,
-              "atr": 6.64286e-05
+              "atr": 6.71429e-05
             },
             "15m": {
               "volume_ratio": 3.102,

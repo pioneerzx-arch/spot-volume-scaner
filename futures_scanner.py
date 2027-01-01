@@ -398,13 +398,22 @@ def analyze(ex, eid, symbol, ticker, turnover, sp):
             ((side == "LONG" and pressure >= 0.60) or
              (side == "SHORT" and pressure <= 0.40))
         )
-        quality_candidate = (
-            score >= 80 and oi_delta is not None and oi_delta >= 0.50
-            and strong_book and breakout and stable_book and not late_entry
+        # QUALITY is deliberately less restrictive than PREMIUM so useful
+        # setups are not discarded by a single borderline confirmation.
+        quality_book = (
+            pressure is not None and
+            ((side == "LONG" and pressure >= 0.55) or
+             (side == "SHORT" and pressure <= 0.45))
         )
+        quality_candidate = (
+            score >= 75 and oi_delta is not None and oi_delta >= 0.30
+            and quality_book and breakout and stable_book and not late_entry
+        )
+        # PREMIUM retains the stricter original confirmation thresholds.
         premium_candidate = (
-            score >= 85 and quality_candidate and aligned_timeframes >= 2
-            and not daily_opposed
+            score >= 85 and oi_delta is not None and oi_delta >= 0.50
+            and strong_book and breakout and stable_book and not late_entry
+            and aligned_timeframes >= 2 and not daily_opposed
         )
         early_candidate = (
             ratio >= MIN_VOL_RATIO and abs(move) >= 0.20

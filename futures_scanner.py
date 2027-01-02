@@ -34,6 +34,10 @@ def read_json(path, default):
 
 
 def notify(msg):
+    # Telegram delivery is paused for the improved test scanner; scanning/logging continue.
+    if os.getenv("TELEGRAM_ENABLED", "false").strip().lower() not in ("1", "true", "yes", "on"):
+        logging.info("Telegram delivery disabled; notification suppressed")
+        return False
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     chat = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat:
